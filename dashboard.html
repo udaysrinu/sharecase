@@ -375,7 +375,23 @@ h2.stk-h{margin:0;font-size:2.25rem}
 a.np{text-decoration:none}
 .act-b{color:var(--gain);font-weight:700}.act-s{color:var(--ox);font-weight:700}
 #stkch{margin-top:8px}
+.stk-co{font:600 1rem/1.4 var(--ui);color:var(--tx2);margin-top:6px}
+.stk-about{max-width:72ch;color:var(--tx2);line-height:1.6;margin:20px 0 0}
+.stk-about .more{background:none;border:none;padding:0;font:inherit;font-weight:600;color:var(--tx);cursor:pointer;
+  text-decoration:underline;text-decoration-color:var(--hair2);text-underline-offset:4px;min-height:24px}
+.stk-about .more:hover{text-decoration-color:var(--tx)}
+.hl.mk{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hl.mk>div:nth-child(4n+1){padding-left:0;border-left:none}
+.hl.mk>div:nth-child(n+5){border-top:1px dashed var(--hair2)}
+.hl.mk+.hl{margin-top:0;border-top:none}
+.hl.mk.mk5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.hl.mk.mk5>div:nth-child(5){padding-left:20px;border-left:1px dashed var(--hair2);border-top:none}
+.tsc.meas{touch-action:pan-y}.tsc.meas svg{cursor:crosshair}
+.tip .big{font:700 1.25rem/1.3 var(--ui);margin:2px 0}
 @media(max-width:620px){.stk-in{padding:20px 16px 28px}h2.stk-h{font-size:1.75rem}}
+@media(max-width:620px){.hl.mk{grid-template-columns:1fr 1fr}.hl.mk>div:nth-child(odd){border-left:none;padding-left:0}
+  .hl.mk>div:nth-child(even){border-left:1px dashed var(--hair2);padding-left:16px}.hl.mk>div:nth-child(-n+2){border-top:none}
+  .hl.mk>div:nth-child(n+3){border-top:1px dashed var(--hair2)}}
 
 @media(max-width:620px){.bk summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px}
   .bk:not(.ms) summary{grid-template-columns:repeat(3,minmax(0,1fr))} .bk:not(.ms) .bk-c small{letter-spacing:.05em}.bk-n{grid-column:1/-1}.bk-inv{display:none}
@@ -529,24 +545,47 @@ function lineChart(sp,W){
       if(iL!==vs.length-1&&iL!==iH&&vs[iL]<0) labels.push({x:P[iL][0],y:P[iL][1]+18,txt:'low '+fmt(vs[iL]),anchor:'middle',pri:2});}});
   sp._geo={L,R,T,B,W,H,X,Y,t0,t1,ser};
   return `<svg width="${W}" height="${H}" class="chart" role="img" aria-label="${escH(sp.title||'chart')}">${g}${m}${placeLabels(labels,L,W)}`
-    +(sp.overlay?sp.overlay(sp._geo):'')+`<line class="xh" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="#46534C" stroke-width="1" visibility="hidden"/></svg><div class="tip" hidden></div>`;}
+    +(sp.overlay?sp.overlay(sp._geo):'')
+    +(sp.measure?`<rect class="mband" x="0" y="${T}" width="0" height="${H-T-B}" fill-opacity=".12" visibility="hidden"/><line class="xa" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="#46534C" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>`:'')
+    +`<line class="xh" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="#46534C" stroke-width="1" visibility="hidden"/></svg><div class="tip" hidden></div>`;}
 // The crosshair finds the nearest DATE, so the reader aims at a day, never at a 2px line. Values are
 // written with textContent: series names come from data, never from HTML strings.
 function bindHover(el,sp){const g=sp._geo; if(!g) return;
   const svg=el.querySelector('svg'), xh=svg&&svg.querySelector('.xh'), tip=el.querySelector('.tip'); if(!svg||!tip) return;
-  const pts=g.ser[0].pts, hide=()=>{xh.setAttribute('visibility','hidden');tip.hidden=true;};
-  el.onmouseleave=hide;
-  el.onmousemove=e=>{const r=svg.getBoundingClientRect(), mx=e.clientX-r.left;
-    if(mx<g.L||mx>g.W-g.R) return hide();
+  const pts=g.ser[0].pts, fmt=sp.fmt||M, band=svg.querySelector('.mband'), xa=svg.querySelector('.xa');
+  // MEASURE (charts with sp.measure): press, drag to another day, read the change between the two. It stays
+  // after release until the pointer leaves or presses again; a click without a drag is just the crosshair.
+  let a=null, held=false;
+  const vis=(n,on)=>n&&n.setAttribute('visibility',on?'visible':'hidden');
+  const hide=()=>{vis(xh,0);vis(band,0);vis(xa,0);tip.hidden=true;a=null;held=false;};
+  const at=e=>{const r=svg.getBoundingClientRect(), mx=e.clientX-r.left; if(mx<g.L||mx>g.W-g.R) return -1;
     const t=g.t0+(mx-g.L)/(g.W-g.L-g.R)*(g.t1-g.t0); let i=0,best=Infinity;
-    pts.forEach((p,k)=>{const dd=Math.abs(DT(p.d)-t); if(dd<best){best=dd;i=k;}});
-    const day=pts[i].d, x=g.X(DT(day)); xh.setAttribute('x1',x); xh.setAttribute('x2',x); xh.setAttribute('visibility','visible');
-    tip.textContent=''; const h=document.createElement('div'); h.className='td'; h.textContent=fmtDate(day); tip.appendChild(h);
-    g.ser.forEach(sx=>{const p=sx.pts.find(q=>q.d===day); if(!p) return;
+    pts.forEach((p,k)=>{const dd=Math.abs(DT(p.d)-t); if(dd<best){best=dd;i=k;}}); return i;};
+  const line=(n,i)=>{const x=g.X(DT(pts[i].d)); n.setAttribute('x1',x); n.setAttribute('x2',x); vis(n,1); return x;};
+  const add=(c,txt)=>{const n=document.createElement('div'); n.className=c; n.textContent=txt; tip.appendChild(n); return n;};
+  const put=x=>{tip.hidden=false; tip.style.left=Math.max(0,Math.min(x+12,g.W-tip.offsetWidth))+'px'; tip.style.top='6px';};
+  el.classList.toggle('meas',!!band);
+  el.onpointerleave=hide;
+  el.onpointermove=e=>{
+    if(a!==null&&!held) return;                                   // a finished measurement holds still
+    const i=at(e); if(i<0){ if(!held) hide(); return; }
+    const x=line(xh,i); tip.textContent='';
+    if(held&&i!==a){                                              // earlier day to later day, whichever way the drag went
+      const [p,q]=a<i?[pts[a],pts[i]]:[pts[i],pts[a]], x0=line(xa,a), ch=q.v-p.v;
+      band.setAttribute('x',Math.min(x,x0)); band.setAttribute('width',Math.abs(x-x0)); band.setAttribute('fill',ch>=0?'#077f47':'#c2352d'); vis(band,1);
+      add('td',`${fmtDate(p.d)} to ${fmtDate(q.d)} · ${Math.round((DT(q.d)-DT(p.d))/864e5)} days`);
+      if(p.v>0) add('big '+cls(ch),`${sign(ch)}${Math.abs(ch/p.v*100).toFixed(2)}%`);
+      add('td',`${fmt(p.v)} to ${fmt(q.v)}, ${sign(ch)}${fmt(Math.abs(ch))}`);
+      return put(x);}
+    vis(band,0); vis(xa,0); add('td',fmtDate(pts[i].d));
+    g.ser.forEach(sx=>{const p=sx.pts.find(q=>q.d===pts[i].d); if(!p) return;
       const row=document.createElement('div'); row.className='tr2'; const k=document.createElement('i'); k.style.background=sx.color;
-      const v=document.createElement('b'); v.textContent=(sp.fmt||M)(p.v); const n=document.createElement('span'); n.textContent=sx.name;
+      const v=document.createElement('b'); v.textContent=fmt(p.v); const n=document.createElement('span'); n.textContent=sx.name;
       row.append(k,v,n); tip.appendChild(row);});
-    tip.hidden=false; tip.style.left=Math.max(0,Math.min(x+12,g.W-tip.offsetWidth))+'px'; tip.style.top='6px';};}
+    put(x);};
+  if(band){
+    el.onpointerdown=e=>{const i=at(e); if(i<0) return; a=i; held=true; try{el.setPointerCapture(e.pointerId);}catch(_){} el.onpointermove(e);};
+    el.onpointerup=e=>{held=false; if(a!==null&&at(e)===a){a=null; el.onpointermove(e);}};}}
 // Month bars: hovering a month names the stocks behind its total (biggest first); clicking opens that
 // month's full list below the chart. Text goes in with textContent: symbols come from data.
 function bindBars(el){const tip=document.createElement('div');tip.className='tip';tip.hidden=true;el.appendChild(tip);
@@ -957,7 +996,8 @@ const SK=s=>`<button type="button" class="stk" data-stk="${escH(s)}">${escH(s)}<
 const SKEY=x=>String(x).replace(/-(BE|BZ|BL|IV)$/,'');
 const HIST={};
 addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-stk]'); if(b){e.preventDefault();openStock(b.dataset.stk);}
-  const dl=document.getElementById('stkdlg'); if(dl&&(e.target===dl||e.target.closest('[data-close]'))) dl.close();});
+  const dl=document.getElementById('stkdlg'); if(dl&&(e.target===dl||e.target.closest('[data-close]'))) dl.close();
+  const mo=e.target.closest&&e.target.closest('[data-more]'); if(mo){mo.previousElementSibling.hidden=false;mo.remove();}});
 async function openStock(sym){
   const k=SKEY(sym), d=DATA||{}, dl=document.getElementById('stkdlg'), body=document.getElementById('stkb');
   delete CHARTS.stkch;                                                   // the previous stock's chart must not redraw here
@@ -973,25 +1013,59 @@ async function openStock(sym){
   const hist=`<tbody>${rows.map(r=>`<tr><td>${fmtDate(r.d)}</td><td class="${r.type==='buy'?'act-b':'act-s'}">${r.ca?'Bonus / split':r.type==='buy'?'Bought':'Sold'}</td>
     <td class="r">${Q(r.q)}</td><td class="r">${r.ca?'—':PX(r.v/r.q)}</td><td class="r w">${r.ca?'—':Mfull(r.v)}</td>
     <td class="r ${r.type==='sell'&&bookedOn[r.d]!=null?cls(bookedOn[r.d]):''}">${r.type==='sell'&&bookedOn[r.d]!=null?Mfull(bookedOn[r.d]):''}</td></tr>`).join('')}</tbody>`;
+  const F=(d._fund||{})[k]||null;                                        // sector, P/E, beta... (fundamentals.py)
   body.innerHTML=`<div class="stk-top"><div><h2 id="stkh" class="stk-h">${escH(k)}</h2>
+      ${F?`<div class="stk-co">${[F.name,F.sector,F.industry].filter(Boolean).map(escH).join(' · ')}${F.mcap?` · market cap ₹${(F.mcap/1e7).toLocaleString('en-IN',{maximumFractionDigits:0})} Cr`:''}</div>`:''}
       <div class="sub">${q?`You hold ${Q(q)} shares`:'You don’t hold it now'} · ${T.length} trades since ${T.length?fmtDate(T[0].date):'—'}</div></div>
       <div class="acts"><a class="np ghost" href="https://www.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(k)}" target="_blank" rel="noopener">Open on TradingView</a><button type="button" class="np" data-close>Close</button></div></div>
+    ${F&&F.about?(t=>{const s=t.split(/(?<=\.)\s+(?=[A-Z])/), a=s.slice(0,2).join(' '), b=s.slice(2).join(' ');
+      return `<p class="stk-about">${escH(a)}${b?`<span hidden> ${escH(b)}</span> <button type="button" class="more" data-more>Read the rest</button>`:''}</p>`;})(F.about):''}
+    <dl class="hl mk" id="stkmkt"></dl>
     <dl class="hl" id="stkfacts"></dl>
-    <div class="lgd" style="margin-top:28px"><span><i style="background:#0f0f0f"></i>Daily close</span><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="#077f47"/></svg> Bought</span><span><svg width="12" height="12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="#c2352d"/></svg> Sold</span>${q?'<span><i style="background:#8a5f0f"></i>Your average cost</span>':''}</div>
+    <div class="lgd" style="margin-top:28px"><span class="dim">Drag across the chart to measure the change between two days</span><span><i style="background:#0f0f0f"></i>Daily close</span><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="#077f47"/></svg> Bought</span><span><svg width="12" height="12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="#c2352d"/></svg> Sold</span>${q?'<span><i style="background:#8a5f0f"></i>Your average cost</span>':''}</div>
     <div class="tsc" id="stkch"><div class="note">Loading the price history…</div></div>
     <div id="stksales"></div>
     <h2>Every trade<small>one row per day and side, newest first; Booked is what that day’s sale made, FIFO</small></h2>
     <div class="tscroll"><table class="mv"><thead><tr><th>Date</th><th>Action</th><th class="r">Shares</th><th class="r">Price</th><th class="r w">Value</th><th class="r">Booked</th></tr></thead>${hist}</table></div>`;
   if(!dl.open) dl.showModal(); body.scrollTop=0;
   const facts=(now,whatIf)=>{document.getElementById('stkfacts').innerHTML=
-     `<div><dt>Now</dt><dd>${now!=null?PX(now):'—'}</dd><small>${q?`avg cost ${PX(avg)} · <span class="${cls(q*(now-avg))}">${sg(q*(now-avg))}${Mfull(Math.abs(q*(now-avg))).replace('−','')} (${pctOf(q*(now-avg),inv)})</span> open`:'not held'}</small></div>
+     `<div><dt>Your position</dt><dd class="${q&&now!=null?cls(q*(now-avg)):''}">${q&&now!=null?sg(q*(now-avg))+Mfull(Math.abs(q*(now-avg))).replace('−',''):'—'}</dd><small>${q?`${Q(q)} shares at avg cost ${PX(avg)}${now!=null?` · ${pctOf(q*(now-avg),inv)} open`:''}`:'not held now'}</small></div>
       <div><dt>Booked</dt><dd class="${cls(booked)}">${R.length?Mfull(booked):'—'}</dd><small>${R.length?`${(n=>n+' sale day'+(n>1?'s':''))(new Set(R.map(t=>t.exit)).size)} · bought ${Q(buys.reduce((a,t)=>a+t.qty,0))}, sold ${Q(sells.reduce((a,t)=>a+t.qty,0))}`:'nothing sold yet'}</small></div>
       <div><dt>If you had kept what you sold</dt>${whatIf}</div>`;};
-  facts(ltp,'<dd>…</dd><small>needs the price history</small>');
-  const from=T.length?new Date(DT(T[0].date)-45*864e5).toISOString().slice(0,10):'';
+  // the market row: price, today, 1M, 1Y from Yahoo's daily closes; 52W, P/E, beta, yield from F
+  const mkt=(j,lq,done)=>{const box=document.getElementById('stkmkt');
+    if(done&&!j&&!lq&&!F){box.hidden=true;return;}                    // a renamed or delisted stock: nothing to show
+    const n=j?j.c.length:0, last=n?j.c[n-1]:null, px=lq?lq.px:ltp!=null?ltp:last;
+    const back=days=>{if(!n) return null; const t=DT(j.d[n-1])-days*864e5; for(let x=n-1;x>=0;x--) if(DT(j.d[x])<=t) return j.c[x]; return null;};
+    const p2=(a,b)=>a!=null&&b?`${sign(a-b)}${Math.abs((a/b-1)*100).toFixed(2)}%`:'—', c2=(a,b)=>a!=null&&b?cls(a-b):'';
+    // the day's move: the live quote against its previous close, else the last two daily closes
+    const dayOf=lq&&lq.prev?lq.day:n?j.d[n-1]:null, pc=lq&&lq.prev?lq.prev:n>1?j.c[n-2]:null, cur=lq&&lq.prev?px:last;
+    const isT=dayOf===new Date(Date.now()+19800e3).toISOString().slice(0,10);
+    const yr=n?j.c.filter((v,i)=>DT(j.d[i])>=DT(j.d[n-1])-365*864e5):[];
+    const hi=F&&F.hi52!=null?F.hi52:yr.length?Math.max(...yr):null, lo=F&&F.lo52!=null?F.lo52:yr.length?Math.min(...yr):null;
+    const src=F?'Yahoo':'from daily closes', none=F?'':d._fund?'Yahoo has no company facts for it':'company facts not loaded', ld=done?'':'loading…', w=done?'—':'…';
+    const c=(dt,dd,sm,cl='')=>`<div><dt>${dt}</dt><dd class="${cl}">${dd}</dd><small>${sm}</small></div>`;
+    box.classList.toggle('mk5',!d._fund);                              // no facts source at all (an upload): five cells
+    box.innerHTML=
+      c('Price',px!=null?PX(px):'—',pc!=null?`<span class="${c2(cur,pc)}">${sign(cur-pc)}${PX(Math.abs(cur-pc))} (${p2(cur,pc)})</span> ${isT?'today':dayOf?'on '+fmtDate(dayOf):''}`:j?'':ld)
+      +c('1 month',j?p2(px,back(30)):w,j?'price change':ld,c2(px,back(30)))
+      +c('1 year',j?p2(px,back(365)):w,j?(back(365)!=null?'price change':'less than a year of prices'):ld,c2(px,back(365)))
+      +(d._fund?c('P/E',F&&F.pe!=null?(+F.pe).toFixed(1):'—',F?(F.pe!=null?'trailing 12 months · Yahoo':'no trailing earnings figure'):none):'')
+      +c('52-week high',hi!=null?PX(hi):'—',hi&&px!=null?`price is ${Math.abs((px/hi-1)*100).toFixed(1)}% ${px>hi?'above':'below'} · ${src}`:'')
+      +c('52-week low',lo!=null?PX(lo):'—',lo&&px!=null?`price is ${Math.abs((px/lo-1)*100).toFixed(1)}% above · ${src}`:'')
+      +(d._fund?c('Beta',F&&F.beta!=null?(+F.beta).toFixed(2):'—',F?'5 years of monthly returns · Yahoo':none)
+      +c('Dividend yield',F&&F.dy!=null?(+F.dy).toFixed(2)+'%':'—',F?'dividends of the last 12 months ÷ price':none):'');};
+  mkt(null); facts(ltp,'<dd>…</dd><small>needs the price history</small>');
+  // a year of prices at least, so 1-year return and the 52-week range always have data
+  const from=new Date(Math.min(T.length?DT(T[0].date)-45*864e5:Infinity,Date.now()-400*864e5)).toISOString().slice(0,10);
+  const qP=fetch('/api/price?symbols='+encodeURIComponent(k)).then(r=>r.ok?r.json():null).catch(()=>null);  // the live quote
   let j=HIST[k]; if(j===undefined){ try{const r=await fetch(`/api/price?hist=${encodeURIComponent(k)}&from=${from}`); j=r.ok?await r.json():null;}catch(_){j=null;} HIST[k]=j; }
   if(document.getElementById('stkh')?.textContent!==k) return;           // another stock was opened meanwhile
   const el=document.getElementById('stkch');
+  const qt=await qP, lq=qt&&qt.prices&&qt.prices[k]!=null?{px:qt.prices[k],prev:(qt.prev||{})[k],day:(qt.day||{})[k]}:null;
+  // Yahoo's daily history can lag its live quote by a session: the quote's day becomes the last point
+  if(j&&j.d&&lq&&lq.day&&lq.day>j.d[j.d.length-1]) j={...j,d:[...j.d,lq.day],c:[...j.c,lq.px]};
+  mkt(j&&j.d?j:null,lq,true);
   if(!j||!j.d){ el.innerHTML=`<div class="note">No price history for ${escH(k)} (Yahoo has no NSE or BSE series under that name), so the chart and the what-if can’t be drawn. The trades below are complete.</div>`; facts(ltp,'<dd>—</dd><small>no price history</small>'); return; }
   const now=ltp!=null?ltp:j.c[j.c.length-1];
   // a trade before a split is drawn at price ÷ (splits after it), and its share count × the same
@@ -999,7 +1073,7 @@ async function openStock(sym){
   const soldQ=sells.reduce((a,t)=>a+t.qty*adj(t.date),0), soldFor=sells.reduce((a,t)=>a+t.qty*t.price,0), kept=soldQ*now, gap=kept-soldFor;
   const sd=Object.values(days).filter(r=>r.type==='sell'&&!r.ca).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
   const nS=sd.length, plural=n=>n===1?'':'s';
-  facts(now, sells.length?`<dd class="${cls(-gap)}">${gap>0?'Cost you':'Saved you'} ${Mfull(Math.abs(gap))}</dd><small>You sold ${Q(sells.reduce((a,t)=>a+t.qty,0))} shares in ${nS} sale${plural(nS)} for ${Mfull(soldFor)}. Kept, they’d be worth ${Mfull(kept)} at today’s ${PX(now)}.${nS>1?' Each sale is below.':''}</small>`:'<dd>—</dd><small>nothing sold yet</small>');
+  facts(now, sells.length?`<dd class="${cls(-gap)}">${gap>0?'Cost you':'Saved you'} ${Mfull(Math.abs(gap))}</dd><small>You sold ${(n=>Q(n)+' share'+(n===1?'':'s'))(sells.reduce((a,t)=>a+t.qty,0))} in ${nS} sale${plural(nS)} for ${Mfull(soldFor)}. Kept, they’d be worth ${Mfull(kept)} at today’s ${PX(now)}.${nS>1?' Each sale is below.':''}</small>`:'<dd>—</dd><small>nothing sold yet</small>');
   // one row per sale day: what you got, what FIFO booked, what those shares are worth today, and the verdict
   if(nS){let tq=0,tg=0,tk=0,tb=0;
     const rowsH=sd.map(r=>{const kept1=r.q*adj(r.d)*now, gap1=kept1-r.v, b=bookedOn[r.d]||0; tq+=r.q; tg+=r.v; tk+=kept1; tb+=b;
@@ -1013,7 +1087,7 @@ async function openStock(sym){
   const pts=j.d.map((d0,i)=>({d:d0,v:j.c[i]})), mk=Object.values(days).filter(r=>!r.ca).map(r=>({d:r.d,v:r.v/r.q/adj(r.d),t:{type:r.type,qty:r.q,price:r.v/r.q}}));  // one marker per day and side, like the table
   const series=[{name:'Close',label:'',color:'#0f0f0f',pts}];
   if(q) series.push({name:'Your average cost',label:'avg',color:'#8a5f0f',dash:true,pts:[{d:pts[0].d,v:avg},{d:pts[pts.length-1].d,v:avg}]});
-  CHARTS.stkch={kind:'line',title:k+' price',fmt:v=>'₹'+(+v).toLocaleString('en-IN',{maximumFractionDigits:v<100?2:0}),zero:false,h:300,endPad:92,
+  CHARTS.stkch={kind:'line',title:k+' price',measure:true,fmt:v=>'₹'+(+v).toLocaleString('en-IN',{maximumFractionDigits:v<100?2:0}),zero:false,h:300,endPad:92,
     extra:mk.map(m=>m.v),series,
     overlay:g=>mk.map(m=>{const x=g.X(DT(m.d)),y=g.Y(m.v),tt=`${m.t.type==='buy'?'Bought':'Sold'} ${PRIVATE?'':m.t.qty+' '}at ${PX(m.t.price)} on ${fmtDate(m.d)}`;
       return m.t.type==='buy'?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#077f47" stroke="#fff" stroke-width="2"><title>${escH(tt)}</title></circle>`
@@ -1374,6 +1448,8 @@ function load(){fetch('live.json?t='+Date.now()).then(r=>{
     d._daily = Array.isArray(raw._daily) ? raw._daily : null;
     // booked profit and dividends per basket (Netfolio's build_live._basket_extras); absent on an upload
     d._baskets = raw._baskets && typeof raw._baskets === 'object' ? raw._baskets : null;
+    // company facts per stock (Netfolio's fundamentals.py, Yahoo via yfinance); absent on an upload
+    d._fund = raw._fund && typeof raw._fund === 'object' ? raw._fund : null;
     liveOk=true;render(d);renderNeverSold(d);renderUpbar();
   }).catch(err=>{
     // Not a serving problem: live.json is a private portfolio file and is deliberately not in the

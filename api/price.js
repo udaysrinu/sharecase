@@ -14,8 +14,9 @@
 //
 //   GET /api/price?symbols=RELIANCE,TCS,NOTREAL
 //   -> {"prices":{"RELIANCE":2965.5,"TCS":3702.1},"prev":{"RELIANCE":2950.1,"TCS":3711},
-//       "missing":["NOTREAL"],"asof":"2026-01-01T…"}
-// `prev` is the previous session's close, so a page can say what moved TODAY from the same fetch.
+//       "day":{"RELIANCE":"2026-01-01",…},"missing":["NOTREAL"],"asof":"2026-01-01T…"}
+// `prev` is the previous session's close, so a page can say what moved TODAY from the same fetch; `day` is
+// the session the price belongs to (IST), because Yahoo's daily history can lag its live quote by a day.
 
 const MAX_SYMBOLS = 60;      // one basket is ~25; a cap keeps a stray loop from burning the free tier
 const TIMEOUT_MS  = 8000;
@@ -68,7 +69,8 @@ async function yahooOne(sym) {
     // currency silently mixed into a basket is worse than a missing price.
     if (typeof px !== 'number' || !(px > 0) || meta?.currency !== 'INR') return null;
     const pc = meta?.chartPreviousClose ?? meta?.previousClose;
-    return { px: Math.round(px * 100) / 100, prev: typeof pc === 'number' && pc > 0 ? Math.round(pc * 100) / 100 : null };
+    return { px: Math.round(px * 100) / 100, prev: typeof pc === 'number' && pc > 0 ? Math.round(pc * 100) / 100 : null,
+             day: typeof meta.regularMarketTime === 'number' ? ist(meta.regularMarketTime) : null };
   } catch {
     return null;
   } finally {
@@ -131,11 +133,12 @@ export default async function handler(req, res) {
   }
 
   const results = await Promise.all(symbols.map(async s => [s, await yahooPrice(s)]));
-  const prices = {}, prev = {}, missing = [];
+  const prices = {}, prev = {}, day = {}, missing = [];
   for (const [s, r] of results) {
     if (r === null) { missing.push(s); continue; }
     prices[s] = r.px;
     if (r.prev !== null) prev[s] = r.prev;
+    if (r.day) day[s] = r.day;
   }
 
   // Short cache: prices move, but a page that refetches on every keystroke should not hit Yahoo each
@@ -144,6 +147,7 @@ export default async function handler(req, res) {
   return res.status(200).json({
     prices,
     prev,
+    day,
     missing,
     asof: new Date().toISOString(),
     source: 'query1.finance.yahoo.com/v8/finance/chart',
