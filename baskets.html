@@ -130,7 +130,7 @@ h2{font:400 1.5rem/1.2 var(--display);letter-spacing:-.01em;color:var(--tx);text
    widths, not auto and not em: each <summary> is its own grid, auto columns would size per row and drift,
    and em would scale with each row's own font size so the header would sit off its figures. ---------- */
 .ledger{border-top:1.5px solid var(--tx)}
-.lgrid{display:grid;grid-template-columns:14px minmax(0,1fr) 7.2rem 7.2rem 7rem 5.4rem 7rem 5.4rem;
+.lgrid{display:grid;grid-template-columns:14px minmax(0,1fr) 7.2rem 7.2rem 7rem 5.4rem 7rem 6.2rem 5.4rem;
   column-gap:18px;align-items:baseline}
 .lgrid>.r{text-align:right}
 .lhead{padding:14px 12px 10px;font:600 .75rem/1.3 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--tx3);
@@ -504,6 +504,8 @@ function normalise(j){
 }
 
 function render(){
+  // dividends per basket tag, seeded by Netfolio's local server from its bank-credit match; none on the public site
+  const DIVS=(()=>{try{return JSON.parse(localStorage.getItem('sc_dividends')||'{}')||{}}catch(e){return {}}})();
   // Record WHICH baskets hold each symbol and how many shares, not just how many baskets. The chip
   // used to read "in 2+ baskets" and stop there, which tells you a number you can already see and
   // withholds the only fact you need - and the map is the sole place that split exists, because Kite
@@ -518,7 +520,7 @@ function render(){
     + (seen[s].length>1?` = ${Q(seen[s].reduce((a,x)=>a+x.q,0))}`:'');
 
   let html='', gLedger=0, gVal=0, gCost=0, gCostPriced=0, gValPriced=0, gAdj=0, gRealised=0,
-      gRCost=0, gMixed=false, nStocks=0;
+      gRCost=0, gMixed=false, nStocks=0, gDiv=0;
   // computed once per render, not per basket
   const TB=Object.keys(TRADES).length?tbRealised():null;
   const TB_ALL=TB?tbAttribute(TB.matched):{};
@@ -614,7 +616,7 @@ function render(){
     // up between a caption and the rows sitting directly underneath it.
     const lProceeds=sells.reduce((a,x)=>a+(+x.proceeds||0),0);
     const lRealised=sells.reduce((a,x)=>a+(+x.realised_gross||0),0);
-    gRealised+=realised;
+    gRealised+=realised; gDiv+=+(DIVS[tag]||0);
     gLedger+=tb?fresh.reduce((a,x)=>a+(+x.realised_gross||0),0):realised;
 
     // <details> rather than a JS accordion: it collapses with no script, is keyboard operable and
@@ -627,11 +629,14 @@ function render(){
     // time-weighted (XIRR needs which basket each BUY belonged to, and a tradebook carries no tag).
     // costPriced, not cost: `unreal` covers priced rows only. When one basket mixes FIFO and ledger cost
     // bases the numerator and denominator come from different books, so the ratio is refused.
-    const hasReal = !!(tb||sells.length);
-    const totR = unreal!=null ? unreal+realised : null, cap = costPriced + rCost;
+    // Since 1 Dec 2026 the base is the MONEY PUT IN (what every buy paid minus what every sale returned =
+    // cost still held minus profit already booked), as smallcase's "Total returns" uses, so this page, the
+    // Dashboard and smallcase agree. Dividends (from Netfolio's bank-credit match, sc_dividends) join the total.
+    const hasReal = !!(tb||sells.length), div = +(DIVS[tag]||0);
+    const totR = unreal!=null ? unreal+realised+div : null, cap = costPriced - realised;
     const soft = TB_UNDATEABLE.indexOf(tag)>=0;
     const pctU = unreal!=null&&costPriced ? sgn(unreal)+Math.abs(unreal/costPriced*100).toFixed(2)+'%' : '—';
-    const pctT = totR!=null&&cap&&!mixedConv ? sgn(totR)+Math.abs(totR/cap*100).toFixed(2)+'%' : '—';
+    const pctT = totR!=null&&cap>0&&!mixedConv ? sgn(totR)+Math.abs(totR/cap*100).toFixed(2)+'%' : '—';
     const rupU = unreal!=null ? sgn(unreal)+M(Math.abs(unreal)) : '—';
     const rupR = hasReal ? sgn(realised)+M(Math.abs(realised)) : '—';
     gRCost+=rCost; gMixed=gMixed||mixedConv; nStocks+=rows.length;
@@ -652,6 +657,7 @@ function render(){
         <span class="r num mono wide ${unreal!=null?cls(unreal):''}"><span class="sr">Unrealised </span>${rupU}</span>
         <span class="r num mono ${unreal!=null?cls(unreal):''}"><span class="sr">Return </span>${pctU}</span>
         <span class="r num mono wide ${hasReal?cls(realised):''}"><span class="sr">Realised </span>${rupR}</span>
+        <span class="r num mono wide"><span class="sr">Dividends </span>${div?M(div):'—'}</span>
         <span class="r num mono wide ${pctT!=='—'?cls(totR):''}"><span class="sr">Total </span>${pctT}</span>
       </summary>
       <div class="bbody">
@@ -659,8 +665,9 @@ function render(){
           <span class="m">Invested <b>${cost?M(cost):'—'}</b></span>
           <span class="m">Unrealised <b class="${unreal!=null?cls(unreal):''}">${rupU}</b></span>
           <span>Realised <b class="${hasReal?cls(realised):''}">${rupR}</b> · ${realCap}</span>
+          <span>Dividends <b>${div?M(div):'—'}</b></span>
           <span>Total return <b class="${pctT!=='—'?cls(totR):''}">${mixedConv?'withheld':pctT}</b>${
-            totR!=null?` · ${sgn(totR)}${M(Math.abs(totR))} on ${M(cap)} ever deployed`:''}${soft?' · see caveat':''}</span>
+            totR!=null?` · ${sgn(totR)}${M(Math.abs(totR))} on ${M(cap)} put in`:''}${soft?' · see caveat':''}</span>
           <span>${priced.length} of ${rows.length} priced${noCost.length?' · '+costed.length+' with a cost basis':''}</span>
         </div>
         ${mixedConv?`<div class="warn" style="margin-top:10px"><b>Total return percentage withheld for this
@@ -751,9 +758,9 @@ reports ONE merged holding, so only this map knows which lot belongs to which ba
   }
 
   const gUn=gCostPriced?gValPriced-gCostPriced:null;
-  const gTot=gUn!=null?gUn+gRealised:null, gCap=gCostPriced+gRCost;
+  const gTot=gUn!=null?gUn+gRealised+gDiv:null, gCap=gCostPriced-gRealised;
   const gPctU=gUn!=null&&gCostPriced?sgn(gUn)+Math.abs(gUn/gCostPriced*100).toFixed(2)+'%':'—';
-  const gPctT=gTot!=null&&gCap&&!gMixed?sgn(gTot)+Math.abs(gTot/gCap*100).toFixed(2)+'%':'—';
+  const gPctT=gTot!=null&&gCap>0&&!gMixed?sgn(gTot)+Math.abs(gTot/gCap*100).toFixed(2)+'%':'—';
   const gAdjNote=gAdj&&gUn!=null?`<div class="ca" style="margin-top:14px">
     <b>Portfolio total, corrected for shares not yet credited:</b>
     <span class="mono">${sgn(gUn)}${M(Math.abs(gUn))}</span> shown
@@ -779,8 +786,8 @@ reports ONE merged holding, so only this map knows which lot belongs to which ba
       <div class="lgrid lhead" aria-hidden="true"><span></span><span>Basket</span>
         <span class="r wide">Invested</span><span class="r">Value</span><span class="r wide">Unrealised</span>
         <span class="r" title="Unrealised, as a percentage of the cost of what you still hold">Return</span>
-        <span class="r wide">Realised</span>
-        <span class="r wide" title="Unrealised plus realised, over everything ever deployed">Total</span></div>
+        <span class="r wide">Realised</span><span class="r wide">Dividends</span>
+        <span class="r wide" title="Unrealised + realised + dividends, over the money you put in">Total</span></div>
       ${html}
       <div class="lgrid ltotal"><span></span>
         <span><span class="lname">All baskets</span><span class="bmeta">${Object.keys(GROUPS).length} baskets · ${nStocks} holdings${gAdj?' · before pending shares':''}</span></span>
@@ -789,11 +796,13 @@ reports ONE merged holding, so only this map knows which lot belongs to which ba
         <span class="r num mono wide ${gUn!=null?cls(gUn):''}"><span class="sr">Unrealised </span>${gUn!=null?sgn(gUn)+M(Math.abs(gUn)):'—'}</span>
         <span class="r num mono ${gUn!=null?cls(gUn):''}"><span class="sr">Return </span>${gPctU}</span>
         <span class="r num mono wide ${gRealised?cls(gRealised):''}"><span class="sr">Realised </span>${gRealised?sgn(gRealised)+M(Math.abs(gRealised)):'—'}</span>
+        <span class="r num mono wide"><span class="sr">Dividends </span>${gDiv?M(gDiv):'—'}</span>
         <span class="r num mono wide ${gPctT!=='—'?cls(gTot):''}"><span class="sr">Total </span>${gPctT}</span>
       </div>
     </div>
-    <p class="note">Return is unrealised, on the cost of what you still hold. Total adds realised and divides
-      by everything ever deployed. Gross of charges; dividends are not in any Kite feed.</p>
+    <p class="note">Return is unrealised, on the cost of what you still hold. Total adds realised and dividends
+      and divides by the money you put in: the cost of what you hold minus profit already booked, as smallcase's
+      Total returns does. Gross of charges. Dividends come from Netfolio's match of your bank credits.</p>
     <details class="how"><summary><span class="chev" aria-hidden="true"></span>How these numbers are built</summary>
     ${dual.length?`<div class="sells"><b>${dual.length} stock${dual.length>1?'s are':' is'} held in more than
       one basket.</b> Kite reports one merged holding per symbol, so this map is the only record of which

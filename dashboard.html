@@ -356,6 +356,8 @@ td.sym,table.mv td.sym{font:700 .8125rem var(--ui);letter-spacing:.02em} td.r{fo
 .bk-n .sw{width:12px;height:12px;flex:none}
 .bk-c{display:flex;flex-direction:column-reverse;align-items:flex-end;font:700 1rem/1.3 var(--ui);white-space:nowrap}
 .bk-c small{margin:0 0 3px}
+/* basket rows carry 8 figures (worth, invested, unrealised, booked, dividends, total, today); month rows keep their own */
+.bk:not(.ms) summary{grid-template-columns:minmax(0,1.6fr) repeat(7,minmax(0,1fr)) 24px}
 .bk[open]{padding-bottom:12px}
 .ms summary{grid-template-columns:minmax(0,1fr) auto}
 .ms table.mv{margin:4px 0 8px}
@@ -375,7 +377,8 @@ a.np{text-decoration:none}
 #stkch{margin-top:8px}
 @media(max-width:620px){.stk-in{padding:20px 16px 28px}h2.stk-h{font-size:1.75rem}}
 
-@media(max-width:620px){.bk summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px}.bk-n{grid-column:1/-1}.bk-inv{display:none}
+@media(max-width:620px){.bk summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px}
+  .bk:not(.ms) summary{grid-template-columns:repeat(3,minmax(0,1fr))} .bk:not(.ms) .bk-c small{letter-spacing:.05em}.bk-n{grid-column:1/-1}.bk-inv{display:none}
   .bk-c{align-items:flex-start;font-size:.9375rem}.ms summary{grid-template-columns:minmax(0,1fr) auto}.ms .bk-n{grid-column:auto}.ms .bk-c{align-items:flex-end}}
 
 @media(max-width:900px){.kpi+.kpi{padding-left:0;border-left:none}.kpi:nth-child(even){padding-left:16px;border-left:1px dashed var(--hair2)}
@@ -642,16 +645,41 @@ function bindAllocTips(){
 function holdRow(h,mx){const pos=h.pnl>=0,pct=Math.abs(h.pnl)/mx*50,rp=(h.ltp-h.avg)/h.avg*100;
   let sl='';if(h.sl){const dist=(h.ltp-h.sl)/h.ltp*100;const col=dist<7?'#c2352d':dist<12?'#8a5f0f':'#077f47';sl=`<div class="sl-wrap" title="SL ₹${h.sl} · ${dist.toFixed(1)}% away"><div class="sl-fill" style="width:${Math.max(3,Math.min(100,100-dist*3)).toFixed(0)}%;background:${col}"></div></div>`}
   return `<div class="hr" tabindex="0"><div><div class="hr-s">${SK(h.s)}</div>${sl}</div><div class="hr-q">${Q(h.q)} @ ₹${h.avg.toLocaleString('en-IN',{maximumFractionDigits:0})}</div><div class="hr-track"><div class="hr-bar ${ec(h.pnl)}" style="width:${pct.toFixed(1)}%;${pos?'left:50%':'right:50%'}"></div></div><div class="hr-day ${cls(h.day)}">${sign(h.day)}${Math.abs(h.day).toFixed(1)}%<br><span class="dim" style="font-size:11px">${DAYW}</span></div><div class="hr-v ${cls(h.pnl)}">${M(h.pnl)}<small>${sign(rp)}${Math.abs(rp).toFixed(1)}%</small></div></div>`}
-function groupedHoldings(H){const mx=Math.max(...H.map(h=>Math.abs(h.pnl)))||1, tot=H.reduce((t,h)=>t+h.q*h.ltp,0)||1;
+function groupedHoldings(H){const tot=H.reduce((t,h)=>t+h.q*h.ltp,0)||1, B=(DATA&&DATA._baskets)||{};
+  // A group is named by the rule basketRows uses (a renamed basket, else its label, else its tag); this maps
+  // that name back to the tag live.json's _baskets is keyed by, so booked profit and dividends can join.
+  const tagOf={}; try{ const sv=JSON.parse(localStorage.getItem('sc_basket_data')||'null'), map=sv&&sv.text?JSON.parse(sv.text):null,
+    names=JSON.parse(localStorage.getItem('sc_basket_names')||'{}');
+    Object.entries((map&&map.batches)||{}).forEach(([k,b])=>{tagOf[names[b.tag||k]||b.label||b.tag||k]=b.tag||k;}); }catch(e){}
   const byg={};H.forEach(h=>(byg[h.grp]=byg[h.grp]||[]).push(h));
-  // One dropdown per smallcase: the summary is the basket's own numbers, return % included; inside are its
-  // stocks with the biggest fall first, because "how much did it drop" is the question this answers.
-  return groupList(H).filter(g=>byg[g]).map(g=>{const L=byg[g].sort((x,y)=>x.pnl-y.pnl),
-      inv=L.reduce((t,h)=>t+h.q*h.avg,0), val=L.reduce((t,h)=>t+h.q*h.ltp,0), pnl=val-inv, day=L.reduce((t,h)=>t+(h.dpnl||0),0);
+  const un=s=>String(s).replace(/-(BE|BZ|BL|IV)$/,'');
+  // One dropdown per smallcase. The summary is the basket's own numbers: what it holds (unrealised), what it
+  // already booked, the dividends it was paid, and the three together, like smallcase's "Total returns".
+  // Inside, its stocks as a table, so any column sorts (sorttable.js); biggest fall first until you choose.
+  return groupList(H).filter(g=>byg[g]).map(g=>{const L=byg[g].sort((x,y)=>x.pnl-y.pnl), X=B[tagOf[g]]||{}, S=X.syms||{},
+      inv=L.reduce((t,h)=>t+h.q*h.avg,0), val=L.reduce((t,h)=>t+h.q*h.ltp,0), pnl=val-inv, day=L.reduce((t,h)=>t+(h.dpnl||0),0),
+      bk=X.realised||0, dv=X.dividends||0, tt=pnl+bk+dv, sx=sym=>S[sym]||S[un(sym)]||{},
+      // Money put in = what you paid for every buy minus what every sale returned = cost of what is held minus
+      // profit already booked. Total return is judged against that, as smallcase does; return on cost (the
+      // Return column) is for what you hold now. Booked more than the cost left means no meaningful base: '—'.
+      put=inv-bk, totPct=put>0?pctOf(tt,put):'—';
+    const held=L.reduce((a,h)=>{const z=sx(h.s);a.b+=z.realised||0;a.d+=z.dividends||0;return a},{b:0,d:0}),
+      gone=Math.round(bk-held.b), goneD=Math.round(dv-held.d);
     return `<details class="bk"><summary><span class="bk-n"><i class="sw" style="background:${gByName[g]}"></i><span>${escH(g)}<small>${L.length} stocks · ${(val/tot*100).toFixed(0)}% of the portfolio</small></span></span>
       <span class="bk-c"><small>Worth</small>${M(val)}</span><span class="bk-c bk-inv"><small>Invested</small>${M(inv)}</span>
-      <span class="bk-c ${cls(pnl)}"><small>Profit</small>${M(pnl)}</span><span class="bk-c ${cls(pnl)}"><small>Return</small>${pctOf(pnl,inv)}</span>
-      <span class="bk-c ${cls(day)}"><small>${DAYW}</small>${pctOf(day,val-day)}</span></summary>${L.map(h=>holdRow(h,mx)).join('')}</details>`}).join('')}
+      <span class="bk-c ${cls(pnl)}"><small>Unrealised</small>${M(pnl)}</span><span class="bk-c ${cls(bk)}"><small>Booked</small>${M(bk)}</span>
+      <span class="bk-c"><small>Dividends</small>${M(dv)}</span><span class="bk-c ${cls(tt)}" title="Total ÷ money put in (${Mfull(Math.round(put))})"><small>Total</small><span>${M(tt)} <span class="dim">${totPct}</span></span></span>
+      <span class="bk-c ${cls(day)}"><small>${DAYW}</small>${pctOf(day,val-day)}</span></summary>
+      <div class="tscroll"><table class="mv" data-sort-key="bk|${escH(g)}"><thead><tr><th>Stock</th><th class="r w">Shares</th><th class="r w">Avg</th><th class="r w">Price</th><th class="r">${DAYW}</th><th class="r">Unrealised</th><th class="r">Return</th><th class="r">Booked</th><th class="r w">Dividends</th><th class="r">Total</th></tr></thead><tbody>${
+      L.map(h=>{const z=sx(h.s), b=z.realised||0, d=z.dividends||0, rp=(h.ltp-h.avg)/h.avg*100;
+        return `<tr><td class="sym">${SK(h.s)}</td><td class="r w">${Q(h.q)}</td><td class="r w">${PX(h.avg)}</td><td class="r w">${PX(h.ltp)}</td><td class="r ${cls(h.day)}">${sign(h.day)}${Math.abs(h.day).toFixed(1)}%</td><td class="r ${cls(h.pnl)}">${Mfull(h.pnl)}</td><td class="r ${cls(h.pnl)}">${sign(rp)}${Math.abs(rp).toFixed(1)}%</td><td class="r ${b?cls(b):''}">${b?Mfull(b):'—'}</td><td class="r w">${d?Mfull(d):'—'}</td><td class="r ${cls(h.pnl+b+d)}">${Mfull(h.pnl+b+d)}</td></tr>`}).join('')}</tbody>
+      <tfoot><tr><td class="b">Basket</td><td class="r w"></td><td class="r w"></td><td class="r w"></td><td class="r ${cls(day)}">${pctOf(day,val-day)}</td><td class="r b ${cls(pnl)}">${Mfull(pnl)}</td><td class="r ${cls(pnl)}">${pctOf(pnl,inv)}</td><td class="r b ${cls(bk)}">${Mfull(bk)}</td><td class="r w b">${Mfull(dv)}</td><td class="r b ${cls(tt)}">${Mfull(tt)}</td></tr></tfoot></table></div>
+      ${gone||goneD?`<div class="note">Booked and dividends include ${gone?Mfull(gone)+' booked':''}${gone&&goneD?' and ':''}${goneD?Mfull(goneD)+' of dividends':''} on stocks this basket has since sold.</div>`:''}</details>`}).join('')+outsideBaskets(B)}
+// What no basket owns: trading before the baskets, positions outside them, and their dividends. Shown so the
+// basket rows plus this line add up to the whole account instead of quietly leaving it out.
+function outsideBaskets(B){const k=['UNKNOWN','PRE-BASKET','OUTSIDE BASKETS','AMBIGUOUS'].filter(x=>B[x]),
+    b=k.reduce((t,x)=>t+(B[x].realised||0),0), d=k.reduce((t,x)=>t+(B[x].dividends||0),0);
+  return b||d?`<div class="note">Outside any basket: ${Mfull(b)} booked and ${Mfull(d)} of dividends, from trading before the baskets or in stocks no basket holds.</div>`:''}
 // Realised by month, opened up: each month's sales per stock (lots of one stock sold in the same month are
 // combined), so the bar's total can be read back to the trades that made it.
 const PX=v=>'₹'+v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -722,7 +750,7 @@ function render(d){DATA=d;document.getElementById('upd').textContent=d.updated;
       <div><dt>Unrealised</dt><dd class="${cls(d.unreal)}">${M(d.unreal)}</dd><small>${pctOf(d.unreal,d.invested)} on cost · <span class="${cls(d.day_total)}">${d.day_total>=0?'+':''}${M(d.day_total)}</span> ${DAYW}</small></div>
       <div><dt>Worth now</dt><dd>${M(d.mkt)}</dd><small>${new Set(d.holdings.map(h=>String(h.s).replace(/-(BE|BZ|BL|IV)$/,''))).size} stocks · ${M(d.invested)} invested</small></div>
     </dl></section>
-   ${d.holdings.length?`<h2>Your smallcases<small>Open one to see its stocks, biggest fall first</small></h2>${groupedHoldings(d.holdings)}`:''}
+   ${d.holdings.length?`<h2>Your smallcases<small>Open one to see its stocks; click any column to sort. Total % is on the money you put in</small></h2>${groupedHoldings(d.holdings)}`:''}
    ${topHoldings(d)}
    ${topRealised(d)}
    <h2>Cumulative Realised P&L<small>running booked total</small></h2><div class="panel">${chartSlot('ch-cum',{kind:'line',title:'Cumulative realised profit',
@@ -1344,6 +1372,8 @@ function load(){fetch('live.json?t='+Date.now()).then(r=>{
     if(d.updated===undefined) d.updated='live.json';
     if(d._trades===undefined) d._trades=[];
     d._daily = Array.isArray(raw._daily) ? raw._daily : null;
+    // booked profit and dividends per basket (Netfolio's build_live._basket_extras); absent on an upload
+    d._baskets = raw._baskets && typeof raw._baskets === 'object' ? raw._baskets : null;
     liveOk=true;render(d);renderNeverSold(d);renderUpbar();
   }).catch(err=>{
     // Not a serving problem: live.json is a private portfolio file and is deliberately not in the
