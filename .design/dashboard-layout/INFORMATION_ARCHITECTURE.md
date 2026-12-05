@@ -35,7 +35,7 @@ Three levels at most: section, part, stock card. Sections follow each other down
 
 - **Top bar** (every page): brand, a stock search box, the price status, Refresh, Hide amounts.
 - **Left sidebar** (desktop, on every page of the site): the four sections, the parts of Holdings and P&L
-  indented under them, then the rest of the site (Workbench, Guide, One-click setup, Method,
+  indented under them, then the rest of the site (Workbench and One-click setup, both marked Beta; Guide, One-click setup, Method,
   Import files). A click scrolls to that portion. The item for the portion at the top of the screen is
   marked as you scroll: the section is an ink pill, the part is bold and underlined, so neither relies on
   colour alone.

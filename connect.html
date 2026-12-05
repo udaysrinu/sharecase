@@ -1,0 +1,294 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect your Gmail · sharecase</title>
+<style>
+/* ---------- type: Gloock (display, one weight) + Figtree (everything else), self-hosted, OFL ---------- */
+@font-face{font-family:'Gloock';src:url(fonts/gloock-latin-ext.woff2)format('woff2');font-weight:400;font-display:swap;unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Gloock';src:url(fonts/gloock-latin.woff2)format('woff2');font-weight:400;font-display:swap;unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Figtree';src:url(fonts/figtree-latin-ext.woff2)format('woff2');font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Figtree';src:url(fonts/figtree-latin.woff2)format('woff2');font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+
+/* ---------- CRED Money light world + NeoPOP controls (DESIGN.md); tokens, nav and .np match dashboard.html ---------- */
+:root{--bg:#efefee;--bg2:#f5f5f4;--panel:#ffffff;--panel2:#f5f5f4;--hair:#e7e7e7;--hair2:#cfcfcf;--tx:#0f0f0f;--tx2:#555555;--tx3:#6b6b6b;--em:#0f0f0f;--gain:#077f47;--ox:#c2352d;--gold:#8a5f0f;--goldbg:#fcf8ee;--goldline:#e8d6a4;--display:'Gloock',Georgia,serif;--ui:'Figtree';--code:ui-monospace,SFMono-Regular,Menlo,monospace;--np:#0f0f0f;--onnp:#ffffff;--npr:#6f6f6f;--npb:#3b3b3b;--ease:cubic-bezier(.2,.7,.3,1);--t:170ms;--e:cubic-bezier(.22,.61,.36,1);--radius:0px;--radius-full:999px;--ring:var(--tx)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:var(--bg);scrollbar-color:var(--hair2) transparent;accent-color:var(--tx);caret-color:var(--tx)}
+::selection{background:var(--tx);color:#fff}
+body{background:var(--bg);color:var(--tx);padding:0 16px 56px;font:400 .9375rem/1.5 var(--ui),system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px;margin:0 auto;background:var(--panel);border-radius:18px 18px 0 0;padding:28px 36px 48px;min-height:100vh}
+.doc{max-width:46rem;margin:0 auto}
+a{color:var(--tx);text-underline-offset:4px}
+b,strong{font-weight:700}
+.mono{font-family:var(--ui);font-variant-numeric:tabular-nums}
+a,button,.tab,.fbtn,.atile,.card,.hstep,tbody tr,input,select,textarea,.drop,.setup{
+  transition:background-color var(--t) var(--e),border-color var(--t) var(--e),
+  color var(--t) var(--e),box-shadow var(--t) var(--e),transform var(--t) var(--e)}
+:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* ---------- nav: fixed inner width so it never reshapes between pages ---------- */
+.ftbar{width:100%;border-bottom:1px solid var(--hair);background:var(--panel);
+  box-shadow:0 1px 2px rgba(0,0,0,.03);margin-bottom:26px}
+.ftnav{max-width:1180px;margin:0 auto;display:flex;gap:2px;align-items:center;
+  flex-wrap:nowrap;overflow-x:auto;padding:9px 20px;-webkit-overflow-scrolling:touch}
+.ftnav::-webkit-scrollbar{display:none}
+.ftnav a{font-size:12.5px;color:var(--tx2);text-decoration:none;padding:8px 13px;
+  border-radius:var(--radius);white-space:nowrap;display:inline-flex;align-items:center;gap:6px;
+  min-height:34px;line-height:1}   /* line-height:1 — else each page's body lh resizes the bar */
+.ftnav a:hover{background:var(--panel2);color:var(--tx);transform:none}
+.ftnav a.on{background:var(--em);color:#fff;font-weight:600}
+.ftnav a.brand{font-family:var(--display);font-weight:400;font-size:13.5px;color:var(--tx);margin-right:8px;padding-left:0}
+.ftnav a.brand:hover{background:transparent;color:var(--em)}
+/* one page up front, the rest under More */
+.ftnav{overflow:visible}
+.ftmore{position:relative}
+.ftmore summary{list-style:none;font-size:12.5px;color:var(--tx2);padding:8px 13px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.ftmore summary::-webkit-details-marker{display:none}
+.ftmore summary::after{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+.ftmore[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.ftmore summary:hover,.ftmore[open] summary{background:var(--panel2);color:var(--tx)}
+.ftmore summary.on{color:var(--tx);font-weight:600}
+.ftmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:50;min-width:230px;padding:6px;background:var(--panel);border:1px solid var(--hair2);
+  border-radius:12px;box-shadow:0 12px 32px -12px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:2px}
+.ftmenu a{display:block;white-space:nowrap}
+.ftnav svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;flex:none}
+/* nav band: same inner width and height on every page; ink pill for the current page */
+.ftbar{background:transparent;border:none;box-shadow:none;margin:0}
+.ftnav{padding:12px 20px}
+.ftnav a{font:600 .8125rem/1 var(--ui);color:var(--tx2);border-radius:999px;min-height:40px;padding:0 15px}
+.ftnav a:hover{background:var(--panel);color:var(--tx)}
+.ftnav a.on{background:var(--tx);color:#fff;font-weight:700}
+.ftnav a.brand{font:400 1.25rem/1 var(--display);letter-spacing:-.01em;color:var(--tx)}
+.ftnav a.brand:hover{background:transparent;color:var(--tx)}
+/* NeoPOP plunk button (CRED's open-source NeoPOP, Apache-2.0, redrawn in CSS): solid right and bottom
+   edges skewed 45 degrees; pressing moves the face into the edge and the edge disappears */
+.np{--d:4px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;
+  padding:0 22px;margin:0 var(--d) var(--d) 0;background:var(--np);color:var(--onnp);border:none;border-radius:0;cursor:pointer;
+  font:600 .875rem/1 var(--ui);letter-spacing:0;transition:transform .12s var(--ease)}
+.np::before,.np::after{content:'';position:absolute;transition:opacity .12s var(--ease)}
+.np::before{top:0;right:calc(var(--d) * -1);width:var(--d);height:100%;background:var(--npr);transform-origin:left top;transform:skewY(45deg)}
+.np::after{left:0;bottom:calc(var(--d) * -1);width:100%;height:var(--d);background:var(--npb);transform-origin:left top;transform:skewX(45deg)}
+.np:active{transform:translate(var(--d),var(--d))}
+.np:active::before,.np:active::after{opacity:0}
+.np.ghost{background:var(--panel);color:var(--tx);box-shadow:inset 0 0 0 2px var(--tx);--npr:var(--tx);--npb:var(--tx)}
+.np:disabled{background:var(--hair2);color:var(--tx3);cursor:not-allowed;transform:none}
+.np:disabled::before,.np:disabled::after{display:none}
+a.np{text-decoration:none}
+/* type: Gloock for the title and section heads (one weight, never synthesised), Figtree for the rest */
+h1{font:400 1.75rem/1.12 var(--display);letter-spacing:-.015em;text-wrap:balance}
+.sub{font:400 .9375rem/1.5 var(--ui);color:var(--tx3);margin-top:6px}
+h2{font:400 1.5rem/1.2 var(--display);letter-spacing:-.01em;margin:48px 0 16px;text-wrap:balance}
+h1,h2,.sn,.n{font-synthesis:none}
+p,ul,ol{max-width:68ch}
+.lede{font-size:1.0625rem;line-height:1.55;color:var(--tx2);margin-top:16px}
+.lede b{color:var(--tx)}
+code{font:500 .8125rem/1.4 var(--code);background:var(--panel2);padding:2px 6px}
+.note{font-size:.875rem;color:var(--tx3);margin-top:12px}
+/* notices: gold box, 1px edge all round */
+.warn{background:var(--goldbg);border:1px solid var(--goldline);color:var(--tx);padding:16px 20px;margin-top:24px;max-width:68ch}
+.foot{margin-top:56px;padding-top:12px;border-top:1px dashed var(--hair2);font:400 .8125rem/1.7 var(--ui);color:var(--tx3)}
+.foot a{color:var(--tx2);display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:620px){body{padding:0}.wrap{padding:22px 16px 40px;border-radius:18px 18px 0 0}}
+/* ---------- setup: numbered statement lines, then the key form ---------- */
+.step{display:grid;grid-template-columns:2.75rem minmax(0,1fr);padding:20px 0;border-bottom:1px dashed var(--hair2)}
+.panel>.step:first-child{border-top:1.5px solid var(--tx)}
+.sn{font:400 1.5rem/1 var(--display);padding-top:1px}
+.step>div>b:first-child{display:block;font-size:1rem;line-height:1.35;margin-bottom:4px}
+.step p{color:var(--tx2)}
+.step p b{color:var(--tx)}
+.step p+p{margin-top:10px}
+.url{font:700 1rem/1.4 var(--ui);color:var(--tx);background:var(--panel2);padding:12px 14px;word-break:break-all;user-select:all}
+.step p.url{margin-top:8px}
+.panel>p{color:var(--tx2)}
+.panel>p+p{margin-top:10px}
+.lede+.panel{margin-top:20px}
+.panel>p.lead{color:var(--tx);font-size:1rem}
+.panel>p b{color:var(--tx)}
+#key{display:block;width:100%;max-width:420px;min-height:48px;padding:0 14px;border:1px solid var(--hair2);border-radius:0;
+  background:var(--panel);color:var(--tx);font:500 1rem/1 var(--ui)}
+#key::placeholder{color:var(--tx3)}
+#key:hover{border-color:var(--tx3)}
+#key:focus{border-color:var(--tx)}
+.row{display:flex;gap:12px 16px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.row a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+/* status lines: a saved key is ink, a problem is the gold notice */
+.ok{border:1px solid var(--tx);color:var(--tx);font-weight:600;padding:12px 16px;margin-top:16px;max-width:68ch}
+#msg .warn{margin-top:16px;padding:12px 16px}
+.safe{background:var(--panel2);color:var(--tx2);padding:16px 20px;margin-top:20px;max-width:68ch;line-height:1.6}
+.safe b{color:var(--tx)}
+.safe ol{color:var(--tx2)}
+.safe li{margin:4px 0}
+/* ---------- app shell, the same on every page: left sidebar (pages and their views), bottom bar on small screens ---------- */
+.ftnav{max-width:1320px}
+.ftnav>a[data-p="dashboard.html"],.ftnav .ftmore{display:none}
+.shell{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:start}
+.shell .wrap{max-width:none;margin:0}
+.side{position:sticky;top:12px;padding:6px 0 24px}
+.side nav{display:flex;flex-direction:column;gap:2px}
+.side a{display:flex;align-items:center;min-height:40px;padding:0 15px;border-radius:999px;font:600 .875rem/1 var(--ui);color:var(--tx2);text-decoration:none}
+.side a:hover{background:var(--panel);color:var(--tx)}
+.side a[aria-current="page"]{background:var(--tx);color:#fff;font-weight:700}
+.side .s2{min-height:32px;margin-left:14px;font-weight:500;font-size:.8125rem}
+.side .sk{margin:22px 15px 6px;font:600 .6875rem/1 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--tx3)}
+.side .s3{min-height:32px;font-weight:500;font-size:.8125rem}
+.side .s3[aria-current="page"]{min-height:36px}
+.botbar{display:none}
+@media(max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr)} .side{display:none} .ftnav .ftmore{display:block}
+  .botbar{display:flex;gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel);border-top:1px solid var(--hair2);
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .botbar a{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;font:600 .8125rem/1 var(--ui);color:var(--tx2);text-decoration:none}
+  body{padding-bottom:84px}
+}
+/* ---------- connect: sources, the three steps, progress ---------- */
+.src{display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1fr);gap:4px 20px;padding:14px 0;border-bottom:1px dashed var(--hair2)}
+.panel>.src:first-child{border-top:1.5px solid var(--tx)}
+.src b{font-size:1rem}.src span{color:var(--tx2)}
+.beta{display:inline-block;margin-left:8px;padding:2px 8px;border:1px solid var(--goldline);background:var(--goldbg);color:var(--gold);border-radius:999px;font:600 .6875rem/1.4 var(--ui);letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}
+.fld{display:block;width:100%;max-width:420px;min-height:48px;padding:0 14px;border:1px solid var(--hair2);border-radius:0;background:var(--panel);color:var(--tx);font:500 1rem/1 var(--ui);margin-top:10px}
+.fld:focus{border-color:var(--tx);outline:2px solid var(--tx);outline-offset:2px}
+.step[aria-disabled="true"]{opacity:.45}
+.done{color:var(--gain,#077f47);font-weight:700}
+#prog{margin-top:16px;display:grid;gap:8px}
+#prog div{display:flex;gap:10px;align-items:baseline}#prog small{color:var(--tx2)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--hair2);border-top-color:var(--tx);border-radius:50%;animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+button.np[disabled]{opacity:.45;cursor:not-allowed}
+.bt{margin-left:6px;padding:1px 6px;border:1px solid var(--goldline);background:var(--goldbg);color:var(--gold);border-radius:999px;font:600 .625rem/1.5 var(--ui);letter-spacing:.06em;text-transform:uppercase}
+[aria-current] .bt{color:var(--gold)}
+</style></head><body>
+<div class="ftbar"><nav class="ftnav" aria-label="Main">
+<a href="index.html" class="brand">sharecase</a>
+<a href="dashboard.html" data-p="dashboard.html"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Dashboard</a>
+<details class="ftmore"><summary>More</summary><div class="ftmenu">
+<a href="basket.html" data-p="basket.html">Basket workbench <small class="bt">Beta</small></a>
+<a href="friends.html" data-p="friends.html">Guide to a shared basket</a>
+<a href="onboarding.html" data-p="onboarding.html">One-click ordering setup <small class="bt">Beta</small></a>
+<a href="method.html" data-p="method.html">Method</a>
+<a href="connect.html" data-p="connect.html">Connect Gmail</a>
+<a href="dashboard.html#import">Import files</a>
+</div></details></nav></div>
+<script>(function(){var f=location.pathname.split('/').pop()||'index.html';
+document.querySelectorAll('.ftnav a[data-p]').forEach(function(a){
+  if(a.getAttribute('data-p')===f){a.classList.add('on');a.setAttribute('aria-current','page');}});var m=document.querySelector('.ftmore');if(m){if(m.querySelector('a.on'))m.querySelector('summary').classList.add('on');document.addEventListener('click',function(e){if(m.open&&!m.contains(e.target))m.open=false;});document.addEventListener('keydown',function(e){if(e.key==='Escape')m.open=false;});}})();</script>
+<div class="shell">
+<aside class="side"><nav aria-label="Pages">
+<a href="dashboard.html#home">Home</a>
+<a href="dashboard.html#holdings">Holdings</a>
+<a class="s2" href="dashboard.html#holdings/basket">By basket</a>
+<a class="s2" href="dashboard.html#holdings/top">Movers, best and worst</a>
+<a class="s2" href="dashboard.html#holdings/mf">Mutual funds</a>
+<a class="s2" href="dashboard.html#holdings/nps">NPS</a>
+<a class="s2" href="dashboard.html#holdings/us">US stocks</a>
+<a href="dashboard.html#pnl">P&amp;L</a>
+<a class="s2" href="dashboard.html#pnl/months">Months</a>
+<a class="s2" href="dashboard.html#pnl/stocks">By stock</a>
+<a class="s2" href="dashboard.html#pnl/trades">Trades</a>
+<a class="s2" href="dashboard.html#pnl/neversold">Never sold</a>
+<a class="s2" href="dashboard.html#pnl/winrate">Win rate</a>
+<a href="dashboard.html#dividends">Dividends</a>
+<div class="sk">More</div>
+<a class="s3" href="basket.html" data-p="basket.html">Basket workbench <small class="bt">Beta</small></a>
+<a class="s3" href="friends.html" data-p="friends.html">Guide to a shared basket</a>
+<a class="s3" href="onboarding.html" data-p="onboarding.html">One-click ordering setup <small class="bt">Beta</small></a>
+<a class="s3" href="method.html" data-p="method.html">Method</a>
+<a class="s3" href="connect.html" data-p="connect.html">Connect Gmail</a>
+<a class="s3" href="dashboard.html#import">Import files</a>
+</nav></aside>
+<script>(function(){var f=location.pathname.split('/').pop();document.querySelectorAll('.side a[data-p]').forEach(function(a){if(a.getAttribute('data-p')===f)a.setAttribute('aria-current','page');});})();</script>
+<div class="wrap"><main class="doc">
+<div><h1>Connect your Gmail<span class="beta">Beta</span></h1><div class="sub">Your stocks, mutual funds and US stocks, read from your own mail, in this browser</div></div>
+<p class="lede">Your broker and the depository already email you everything a portfolio tracker needs. Connect Gmail and
+this page reads those emails <b>inside this browser tab</b> and fills the Dashboard. Your mail goes from Google to this
+tab and nowhere else: there is no account here and no server that sees it. What it finds is kept in this browser's own
+storage, and one click forgets it.</p>
+
+<h2>What it reads</h2>
+<div class="panel">
+  <div class="src"><b>Zerodha Kite</b><span>Stocks: every trade, from Kite's contract-note emails. Holdings and booked profit follow from the trades.</span></div>
+  <div class="src"><b>Mutual funds</b><span>Funds bought on any app (Groww, Coin, Kuvera, the fund house itself), from CDSL's monthly consolidated statement, valued at today's NAV.</span></div>
+  <div class="src"><b>INDmoney</b><span>US stocks, from its order and deposit emails, in dollars and rupees.</span></div>
+</div>
+<p class="note" style="margin-top:12px">Not yet: stocks bought on Groww or other brokers, NPS, EPF and dividends. A mail counts only if Google's own
+check says it came from the sender, and a statement only if its sums add up; anything else is refused and listed.</p>
+
+<h2>Three steps</h2>
+<div class="panel">
+  <div class="step" id="s1"><span class="sn">1</span><div><b>Sign in with Google</b>
+    <p>Google asks you to let this page <b>read</b> your mail. It cannot send, delete or change anything. The permission lasts
+       about an hour and is not stored.</p>
+    <div class="row"><button class="np" id="gbtn" onclick="connectGoogle()" disabled>Connect Gmail</button><span id="gst" role="status"></span></div></div></div>
+  <div class="step" id="s2" aria-disabled="true"><span class="sn">2</span><div><b>Your PAN</b>
+    <p>Contract notes and statements are PDFs locked with your PAN. It is used in this tab to open them and is <b>never stored or sent</b>:
+       close the tab and it is gone.</p>
+    <input class="fld" id="pan" type="password" inputmode="text" autocomplete="off" spellcheck="false" maxlength="10" placeholder="ABCDE1234F" aria-label="Your PAN, used only to open your PDFs"></div></div>
+  <div class="step" id="s3" aria-disabled="true"><span class="sn">3</span><div><b>Read my mail</b>
+    <p>The first time takes a few minutes: it loads the reader once and goes through every contract note you have. After that only new mail is read.</p>
+    <div class="row"><button class="np" id="go" onclick="start()" disabled>Read my mail</button><span id="rst" role="status"></span></div>
+    <div id="prog" aria-live="polite"></div>
+    <div id="pwbox" hidden><div class="warn">Some PDFs did not open with your PAN. The sender's email usually says what the password is
+      (for example the first four letters of your name and your year of birth). Type it and they are tried again. It is kept only for this tab.</div>
+      <input class="fld" id="pw" type="password" autocomplete="off" spellcheck="false" placeholder="that PDF's password" aria-label="A password for the PDFs your PAN did not open">
+      <div class="row"><button class="np" onclick="retry()">Try again with this password</button></div></div>
+    <div id="msg"></div></div></div>
+</div>
+
+<div id="have" hidden><h2>In this browser now</h2>
+<div class="panel"><div id="sum"></div>
+  <div class="row"><a class="np" href="dashboard.html#home" id="open">Open the Dashboard</a><button class="np ghost" onclick="forget()">Forget this data</button></div></div></div>
+</main></div></div>
+<nav class="botbar" aria-label="Pages"><a href="dashboard.html#home">Home</a><a href="dashboard.html#holdings">Holdings</a><a href="dashboard.html#pnl">P&amp;L</a><a href="dashboard.html#dividends">Dividends</a></nav>
+
+<script>
+// The page side of Connect Gmail: sign-in, the three inputs, progress, and where the result is kept.
+// The reading itself happens in connect-worker.js. Nothing here sends mail or the PAN anywhere.
+const KEY='sc_connect', $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let TOKEN='', CUSTOM=[], WORKER=null, CLIENT='', BUSY=false;
+const saved=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){return null}};
+function enable(id,on){const e=$(id); on?e.removeAttribute('aria-disabled'):e.setAttribute('aria-disabled','true');}
+function ready(){const ok=!!TOKEN; enable('s2',ok); enable('s3',ok); $('go').disabled=!ok||BUSY||!/^[A-Za-z]{5}\d{4}[A-Za-z]$/.test($('pan').value.trim());}
+// Tests and a returning session hand a token in directly; a visitor gets one from Google's own popup.
+function connectWith(token){TOKEN=token; $('gst').innerHTML='<span class="done">Connected</span>'; $('gbtn').textContent='Connected'; $('gbtn').disabled=true; ready();}
+function connectGoogle(){ if(!CLIENT||!window.google) return;
+  $('gst').textContent='Waiting for Google…';
+  google.accounts.oauth2.initTokenClient({client_id:CLIENT, scope:'https://www.googleapis.com/auth/gmail.readonly',
+    callback:r=>{ r&&r.access_token?connectWith(r.access_token):$('gst').textContent='Google did not grant access'+(r&&r.error?': '+r.error:'')+'.'; },
+    error_callback:e=>{ $('gst').textContent='Sign-in was closed'+(e&&e.type?' ('+e.type+')':'')+'.'; }}).requestAccessToken(); }
+function line(id,html){let e=$('p-'+id); if(!e){e=document.createElement('div'); e.id='p-'+id; $('prog').appendChild(e);} e.innerHTML=html;}
+function start(){ if(BUSY) return; BUSY=true; ready(); $('msg').innerHTML=''; $('pwbox').hidden=true; $('prog').innerHTML=''; $('rst').textContent='';
+  WORKER=WORKER||new Worker('connect-worker.js',{type:'module'});
+  let stage='';
+  WORKER.onmessage=e=>{const m=e.data;
+    if(m.type==='boot'){ m.step?line('boot','<span class="spin"></span>'+esc(m.step)+'…'):line('boot','<span class="done">Reader loaded</span>'); }
+    else if(m.type==='stage'){ if(stage) line(stage,'<span class="done">'+esc(stage)+'</span>'); stage=m.label; line(stage,'<span class="spin"></span>Reading '+esc(stage)+'…'); }
+    else if(m.type==='mails'){ line('n','<small>'+m.n+' mail'+(m.n===1?'':'s')+' opened</small>'); }
+    else if(m.type==='done'){ if(stage) line(stage,'<span class="done">'+esc(stage)+'</span>'); BUSY=false; finish(m.result); }
+    else if(m.type==='error'){ BUSY=false; $('prog').innerHTML='';
+      if(m.expired){ TOKEN=''; $('gbtn').disabled=false; $('gbtn').textContent='Connect Gmail'; $('gst').textContent='The sign-in ran out. Connect again.'; }
+      $('msg').innerHTML='<div class="warn">It stopped: '+esc(m.message)+'</div>'; ready(); } };
+  WORKER.onerror=e=>{ BUSY=false; $('prog').innerHTML=''; $('msg').innerHTML='<div class="warn">The reader could not start: '+esc(e.message||'unknown error')+'</div>'; ready(); };
+  const s=saved();
+  WORKER.postMessage({cmd:'run',gmail:window.__gmail,state:{token:TOKEN,pan:$('pan').value.trim().toUpperCase(),custom:CUSTOM,files:(s&&s.files)||{}}}); }
+function retry(){const v=$('pw').value; if(!v) return; CUSTOM.push(v); $('pw').value=''; start();}
+function counts(files){const J=n=>{try{return JSON.parse(files[n]||'null')}catch(_){return null}}, notes=J('_contract_notes.json')||{}, mf=J('_mutual_funds.json'), us=J('_us_stocks.json'), ref=J('_contract_notes_refused.json')||{};
+  return {notes:Object.keys(notes).length, trades:Object.values(notes).reduce((a,n)=>a+(n.trades||[]).length,0), funds:mf&&mf.funds?mf.funds.length:0,
+          us:us&&us.rows?us.rows.length:0, refused:Object.values(ref).filter(r=>!/NEEDS_PASSWORD/.test(r.why||'')), locked:Object.values(ref).filter(r=>/NEEDS_PASSWORD/.test(r.why||'')).length};}
+function finish(r){ try{ localStorage.setItem(KEY,JSON.stringify({files:r.files,at:new Date().toISOString(),errors:r.errors})); }
+  catch(e){ $('msg').innerHTML='<div class="warn">Read, but this browser would not store it ('+esc(e.message)+').</div>'; }
+  const err=Object.entries(r.errors||{});
+  if(err.length) $('msg').innerHTML=err.map(([k,v])=>'<div class="warn">'+esc(k)+': '+esc(v)+'</div>').join('');
+  $('pwbox').hidden=!r.needs_password; $('rst').innerHTML=r.needs_password?'':'<span class="done">Done</span>'; show(); ready(); }
+function show(){const s=saved(); $('have').hidden=!s; if(!s) return; const c=counts(s.files||{});
+  $('sum').innerHTML='<p><b>'+c.trades+'</b> trades from <b>'+c.notes+'</b> contract notes · <b>'+c.funds+'</b> mutual funds · <b>'+c.us+'</b> US stocks. Read '+esc(new Date(s.at).toLocaleString('en-IN'))+'.</p>'
+    +(c.locked?'<p class="note">'+c.locked+' PDF'+(c.locked===1?'':'s')+' still locked: they need a different password.</p>':'')
+    +(c.refused.length?'<p class="note">'+c.refused.length+' mail'+(c.refused.length===1?'':'s')+' refused and left out: '+esc([...new Set(c.refused.map(x=>x.why))].slice(0,3).join('; '))+'.</p>':''); }
+function forget(){ localStorage.removeItem(KEY); CUSTOM=[]; $('prog').innerHTML=''; $('msg').innerHTML=''; $('rst').textContent=''; show(); }
+$('pan').addEventListener('input',ready);
+show();
+fetch('/api/config').then(r=>r.ok?r.json():{}).catch(()=>({})).then(c=>{ CLIENT=c.google_client_id||'';
+  if(!CLIENT){ $('gst').textContent='Connect Gmail is not set up on this copy of the site (it needs a Google client id in its settings).'; return; }
+  const g=document.createElement('script'); g.src='https://accounts.google.com/gsi/client'; g.async=true;
+  g.onload=()=>{ if(!TOKEN) $('gbtn').disabled=false; }; g.onerror=()=>{ $('gst').textContent='Google\'s sign-in script did not load.'; };
+  document.head.appendChild(g); });
+</script></body></html>

@@ -18,10 +18,29 @@ check the arithmetic themselves.
 | [index](https://sharecase-mu.vercel.app/) | sharecase | Why one shared file works for any amount of money |
 | [basket](https://sharecase-mu.vercel.app/basket.html) | Baskets | The Workbench: size a basket, rebalance, build a sheet, hand orders to Kite |
 | [baskets](https://sharecase-mu.vercel.app/baskets.html) | Tracker | Value, invested, unrealised and realised P&L per basket |
-| [dashboard](https://sharecase-mu.vercel.app/dashboard.html) | Dashboard | Whole-account view from a tradebook and/or holdings |
+| [dashboard](https://sharecase-mu.vercel.app/dashboard.html) | Dashboard | Whole-account view: holdings, booked profit, mutual funds, US stocks. From your Gmail, or from a tradebook and/or holdings file |
+| [connect](https://sharecase-mu.vercel.app/connect.html) | Connect Gmail (Beta) | Reads your broker's and depository's emails in your browser and fills the Dashboard |
 | [onboarding](https://sharecase-mu.vercel.app/onboarding.html) | One-click setup | About five minutes of Kite app setup, so **Place in Kite** appears |
 | [friends](https://sharecase-mu.vercel.app/friends.html) | Guide | Plain-English steps for someone who has been sent a basket |
 | [method](https://sharecase-mu.vercel.app/method.html) | Method | Why baskets travel as weights, with the arithmetic worked out |
+
+### Connect Gmail (Beta)
+
+`connect.html` asks Google for read-only access to your mail, then reads three kinds of email **inside your browser
+tab**: Zerodha's contract notes (every trade), CDSL's monthly consolidated statement (mutual funds on any app, and the
+depository's own count of your shares) and INDmoney's order and deposit emails (US stocks). The readers are
+[NetFolio](https://github.com/udaysrinu/NetFolio)'s own Python files, run in the page with Pyodide (`py/`,
+`connect-worker.js`); they keep their checks, so a mail counts only if Google's DKIM and DMARC verdict says it came
+from the sender, and a statement only if its sums add up.
+
+- Your mail goes from Google to your tab. This site has no account system and no server that sees it.
+- Your PAN opens the PDFs in the tab and is never stored or sent.
+- The result is kept in your browser's storage; "Forget this data" removes it.
+- The site's own `/api` is asked only for prices: it is sent stock symbols, fund ISINs, or a company name.
+
+To run your own copy, create a Google OAuth client of type *Web application* with your site as an authorised
+JavaScript origin, and set it as `GOOGLE_CLIENT_ID` in the deployment's settings. `node test_connect.mjs`
+(NetFolio repo) walks the whole flow on a made-up mailbox.
 
 `basket.html` (one basket) and `baskets.html` (all of yours) differ by one letter, and the nav label
 **Baskets** points at the Workbench, not the Tracker.

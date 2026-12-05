@@ -280,15 +280,18 @@ details.sub-d>summary::-webkit-details-marker,details.how>summary::-webkit-detai
   .botbar a{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;font:600 .8125rem/1 var(--ui);color:var(--tx2);text-decoration:none}
   body{padding-bottom:84px}
 }
+.bt{margin-left:6px;padding:1px 6px;border:1px solid var(--goldline);background:var(--goldbg);color:var(--gold);border-radius:999px;font:600 .625rem/1.5 var(--ui);letter-spacing:.06em;text-transform:uppercase}
+[aria-current] .bt{color:var(--gold)}
 </style></head><body>
 <div class="ftbar"><nav class="ftnav" aria-label="Main">
 <a href="index.html" class="brand">sharecase</a>
 <a href="dashboard.html" data-p="dashboard.html"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Dashboard</a>
 <details class="ftmore"><summary>More</summary><div class="ftmenu">
-<a href="basket.html" data-p="basket.html">Basket workbench</a>
+<a href="basket.html" data-p="basket.html">Basket workbench <small class="bt">Beta</small></a>
 <a href="friends.html" data-p="friends.html">Guide to a shared basket</a>
-<a href="onboarding.html" data-p="onboarding.html">One-click ordering setup</a>
+<a href="onboarding.html" data-p="onboarding.html">One-click ordering setup <small class="bt">Beta</small></a>
 <a href="method.html" data-p="method.html">Method</a>
+<a href="connect.html" data-p="connect.html">Connect Gmail</a>
 <a href="dashboard.html#import">Import files</a>
 </div></details></nav></div>
 <script>(function(){var f=location.pathname.split('/').pop()||'index.html';
@@ -312,10 +315,11 @@ document.querySelectorAll('.ftnav a[data-p]').forEach(function(a){
 <a class="s2" href="dashboard.html#pnl/winrate">Win rate</a>
 <a href="dashboard.html#dividends">Dividends</a>
 <div class="sk">More</div>
-<a class="s3" href="basket.html" data-p="basket.html">Basket workbench</a>
+<a class="s3" href="basket.html" data-p="basket.html">Basket workbench <small class="bt">Beta</small></a>
 <a class="s3" href="friends.html" data-p="friends.html">Guide to a shared basket</a>
-<a class="s3" href="onboarding.html" data-p="onboarding.html">One-click ordering setup</a>
+<a class="s3" href="onboarding.html" data-p="onboarding.html">One-click ordering setup <small class="bt">Beta</small></a>
 <a class="s3" href="method.html" data-p="method.html">Method</a>
+<a class="s3" href="connect.html" data-p="connect.html">Connect Gmail</a>
 <a class="s3" href="dashboard.html#import">Import files</a>
 </nav></aside>
 <script>(function(){var f=location.pathname.split('/').pop();document.querySelectorAll('.side a[data-p]').forEach(function(a){if(a.getAttribute('data-p')===f)a.setAttribute('aria-current','page');});})();</script>

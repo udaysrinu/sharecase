@@ -529,6 +529,8 @@ table.mv td.wrap{white-space:normal;line-height:1.35;min-width:16ch}
   .hl.nw{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hl.nw>div:first-child{grid-column:1/-1}
   .hl.nw>div:nth-child(3){border-top:1px dashed var(--hair2);border-left:1px dashed var(--hair2);padding-left:16px}
   .hl.nw>div:nth-child(n+2) small{display:none}}
+.bt{margin-left:6px;padding:1px 6px;border:1px solid var(--goldline);background:var(--goldbg);color:var(--gold);border-radius:999px;font:600 .625rem/1.5 var(--ui);letter-spacing:.06em;text-transform:uppercase}
+[aria-current] .bt{color:var(--gold)}
 </style></head><body>
 <div class="ftbar"><nav class="ftnav" aria-label="Site">
 <a href="index.html" class="brand">sharecase</a>
@@ -538,10 +540,11 @@ table.mv td.wrap{white-space:normal;line-height:1.35;min-width:16ch}
 <button type="button" class="ftbtn" onclick="load(true)" aria-label="Refresh prices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>Refresh</span></button>
 <button type="button" class="ftbtn" onclick="togglePrivate()" aria-label="Hide or show amounts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span id="privbtn">Hide amounts</span></button>
 <details class="ftmore"><summary>More</summary><div class="ftmenu">
-<a href="basket.html" data-p="basket.html">Basket workbench</a>
+<a href="basket.html" data-p="basket.html">Basket workbench <small class="bt">Beta</small></a>
 <a href="friends.html" data-p="friends.html">Guide to a shared basket</a>
-<a href="onboarding.html" data-p="onboarding.html">One-click ordering setup</a>
+<a href="onboarding.html" data-p="onboarding.html">One-click ordering setup <small class="bt">Beta</small></a>
 <a href="method.html" data-p="method.html">Method</a>
+<a href="connect.html">Connect Gmail</a>
 <button type="button" data-import>Import files</button>
 </div></details></nav></div>
 <script>(function(){var f=location.pathname.split('/').pop()||'index.html';
@@ -564,10 +567,11 @@ document.querySelectorAll('.ftnav a[data-p]').forEach(function(a){
 <a class="s2" href="#pnl/winrate" data-sub="pnl/winrate">Win rate</a>
 <a href="#dividends" data-tab="dividends">Dividends</a>
 <div class="sk">More</div>
-<a class="s3" href="basket.html">Basket workbench</a>
+<a class="s3" href="basket.html">Basket workbench <small class="bt">Beta</small></a>
 <a class="s3" href="friends.html">Guide to a shared basket</a>
-<a class="s3" href="onboarding.html">One-click ordering setup</a>
+<a class="s3" href="onboarding.html">One-click ordering setup <small class="bt">Beta</small></a>
 <a class="s3" href="method.html">Method</a>
+<a class="s3" href="connect.html">Connect Gmail</a>
 <button type="button" class="s3" data-import>Import files</button>
 </nav></aside>
 <div class="wrap">
@@ -998,7 +1002,7 @@ function topMovers(d){const {up,dn}=dayMovers(d.holdings||[]); if(!up.length&&!d
 
 // HOME: the daily glance. Worth and today's move, each basket, the biggest movers, what needs you; history below.
 function renderHome(d){const el=document.getElementById('pg-home'), H=d.holdings||[], A=accounts(d);
-  if(!H.length&&!(d.roundtrips||[]).length&&!A.us.n){el.innerHTML='<h1>Your portfolio</h1><div class="note" style="margin-top:16px">Nothing is loaded yet. Drop a tradebook or a holdings file above and this page fills in.</div>';return;}
+  if(!H.length&&!(d.roundtrips||[]).length&&!A.us.n){el.innerHTML='<h1>Your portfolio</h1><div class="note" style="margin-top:16px">Nothing is loaded yet. <a href="connect.html"><b>Connect your Gmail</b></a> and this page fills itself from your broker\'s emails, read in this browser. Or drop a tradebook or a holdings file above.</div>';return;}
   const BS=basketStats(H), {up:U,dn:D}=dayMovers(H), up=U.slice(0,3), dn=D.slice(0,3),
     mrow=o=>`<tr><td class="sym">${SK(o.s)}</td><td class="r ${cls(o.day)}">${sign(o.day)}${Math.abs(o.day).toFixed(1)}%</td></tr>`;
   const needs=needsYou(d,BS), dl=dayLabel(), base=A.worth-A.day;
@@ -1770,7 +1774,7 @@ function renderNeverSold(data){
 // `uploaded` is a flag, NOT dataSource!=='live.json'. Deriving it from the filename collides the
 // moment someone drops a file actually called live.json — which is the likeliest name for the file
 // this page documents — and the 30s poll then overwrites their upload stamp with a failure message.
-let dataSource='live.json', liveOk=false, uploaded=false;
+let dataSource='live.json', liveOk=false, uploaded=false, CONNECTED=false;
 // Held in a variable, not just in the DOM, because renderUpbar() rebuilds the whole dropzone —
 // including on the 30s poll — and would otherwise wipe the confirmation the user is still reading.
 let UPST=null;
@@ -1787,7 +1791,7 @@ function renderUpbar(){const el=document.getElementById('upbar');if(!el)return;
   // automation layer intercepting filechooser events — both of which look exactly like "the dialog
   // does not open" while every handler is correctly attached.
   const badge=`<span class="srcbadge ${uploaded?'file':liveOk?'live':'file'}">${
-        uploaded?dataSource:liveOk?'live.json':'no data loaded'}</span>`,
+        uploaded?dataSource:liveOk?(CONNECTED?'your Gmail':'live.json'):'no data loaded'}</span>`,
     inp=`<input type="file" id="fin" aria-label="Upload a tradebook (XLSX or CSV) or a holdings file (JSON)"
       accept=".xlsx,.xls,.csv,.json,application/json" class="sr">`,
     st=`<div class="upst ${UPST?UPST.cls:''}" id="upst" role="status" aria-live="polite">${UPST?UPST.html:''}</div>`;
@@ -1855,11 +1859,32 @@ function handleFile(file){
 // US prices and the rebalance-only symbols are fetched together. If nothing that feeds the page moved (a closed
 // market), only the time stamp changes: no recompute, no redraw. A redraw keeps open whatever you had open.
 const LJ={etag:null,text:null,r:null,raw:null}; let LASTSIG=null;
+// CONNECTED GMAIL (connect.html): what the in-browser readers stored, shaped like a live.json so it takes the same
+// path. Trades come from the contract notes. Holdings are what FIFO leaves open, at their real cost; where the
+// depository's statement lists the same ISIN and nothing was traded since, its share count is used instead,
+// because a split or bonus changes how many shares there are without changing what they cost.
+const connected=()=>{try{const c=JSON.parse(localStorage.getItem('sc_connect')||'null'); return c&&c.files?c:null;}catch(_){return null;}};
+function connectText(C){const J=n=>{try{return JSON.parse(C.files[n]||'null')}catch(_){return null}};
+  const notes=J('_contract_notes.json')||{}, mf=J('_mutual_funds.json'), us=J('_us_stocks.json'), trades=[], isin={};
+  Object.values(notes).forEach(n=>(n.trades||[]).forEach(t=>{ if(!SYMOK(t.s)) return;
+    trades.push({sym:t.s,date:t.d,time:t.tm||t.d,type:t.t==='buy'?'buy':'sell',qty:+t.q,price:+t.p}); isin[t.s]=t.isin;}));
+  const {openLots}=fifoJS(trades.map(t=>({...t}))), held={}, asof=(mf&&mf.as_of)||'';
+  ((mf&&mf.equity)||[]).forEach(e=>held[e.isin]=(held[e.isin]||0)+e.qty);
+  const holdings=[];
+  for(const s in openLots){const L=openLots[s], q=L.reduce((a,l)=>a+l[0],0), cost=L.reduce((a,l)=>a+l[0]*l[1],0); if(q<=1e-9) continue;
+    const st=held[isin[s]], qty=st>0&&!trades.some(t=>t.sym===s&&t.date>asof)?st:q;
+    holdings.push({s,q:qty,avg:cost/qty,grp:'My stocks'});}
+  if(mf) delete mf.equity;
+  const last=trades.reduce((a,t)=>t.date>a?t.date:a,'');
+  return JSON.stringify({holdings,_trades:trades,_mf:mf&&mf.funds&&mf.funds.length?mf:null,_us:us&&us.rows&&us.rows.length?us:null,
+    asof:last,tradebook_last:last,_connected:C.at});}
 function load(force){ if(document.hidden&&!force) return;
   fetch('live.json',{cache:'no-cache'}).then(r=>{
     if(!r.ok) throw new Error('HTTP '+r.status);       // a 404 is the normal no-file case
     const et=r.headers.get('etag'); if(et&&et===LJ.etag&&LJ.text!=null) return LJ.text;
     LJ.etag=et; return r.text();
+  }).catch(err=>{const C=!uploaded&&/^HTTP /.test(err&&err.message||'')&&connected();   // no live.json: a connected Gmail takes its place
+    if(!C) throw err; CONNECTED=true; return connectText(C);
   }).then(async txt=>{
     if(uploaded)return;
     // Route it through the SAME parser an upload uses, so a raw holdings file gets buildData()
@@ -1922,7 +1947,7 @@ function load(force){ if(document.hidden&&!force) return;
     // served correctly. HTTP failures are the normal empty state; anything else is a real fault and
     // goes to the console too, because the one-line stamp cannot carry a stack.
     const missing = /^HTTP /.test(err&&err.message||'');
-    const msg = missing ? 'no live.json — drop a tradebook or holdings file below'
+    const msg = missing ? 'nothing loaded yet: connect Gmail or drop a file below'
                         : 'live.json loaded but could not be used: '+(err&&err.message||err);
     if(!missing) console.error('live.json failed after loading:', err);
     if(!DATA){ render(buildData([],[],0,msg)); }

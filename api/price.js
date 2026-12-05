@@ -133,6 +133,29 @@ async function usQuotes(req, res) {
     fx_prev: fx?.cur === 'INR' ? fx.prev : null, asof: new Date().toISOString() });
 }
 
+// GET /api/price?find=Acme Corp -> {"symbol": "ACME" | null}
+// The US ticker for a company name (a broker's order email names the company, not the ticker): Yahoo's search,
+// US-listed shares only. The name is all that is sent.
+const US_EXCH = new Set(['NMS', 'NGM', 'NCM', 'NYQ', 'ASE', 'PCX', 'BTS', 'NAS']);
+async function findUS(req, res) {
+  const q = String(req.query.find).trim().slice(0, 60);
+  if (!/^[\w .,&'()\-]{2,60}$/.test(q)) return res.status(400).json({ error: 'bad name' });
+  const key = 'find?' + q.toLowerCase(), hit = MEMO.get(key);
+  let symbol = hit && Date.now() - hit.t < 864e5 ? hit.v : undefined;
+  if (symbol === undefined) {
+    try {
+      const r = await fetch(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0`,
+        { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; sharecase/1.0)' } });
+      if (!r.ok) return res.status(502).json({ error: 'search HTTP ' + r.status });
+      const us = ((await r.json()).quotes || []).filter(x => x.quoteType === 'EQUITY' && US_EXCH.has(x.exchange));
+      symbol = us.length ? String(us[0].symbol) : null;
+      MEMO.set(key, { t: Date.now(), v: symbol });
+    } catch { return res.status(502).json({ error: 'search failed' }); }
+  }
+  res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+  return res.status(200).json({ symbol });
+}
+
 export default async function handler(req, res) {
   const origin = req.headers.origin;
   if (origin && ALLOWED.includes(origin)) res.setHeader('Access-Control-Allow-Origin', origin);
@@ -142,6 +165,7 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'GET only' });
 
   if (req.query.hist) return history(req, res);
+  if (req.query.find) return findUS(req, res);
   if (req.query.us) return usQuotes(req, res);
   const raw = String(req.query.symbols || '').trim();
   if (!raw) return res.status(400).json({ error: 'pass ?symbols=A,B,C' });
