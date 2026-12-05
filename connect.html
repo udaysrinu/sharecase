@@ -266,7 +266,7 @@ function start(){ if(BUSY) return; BUSY=true; ready(); $('msg').innerHTML=''; $(
     else if(m.type==='done'){ if(stage) line(stage,'<span class="done">'+esc(stage)+'</span>'); BUSY=false; finish(m.result); }
     else if(m.type==='error'){ BUSY=false; $('prog').innerHTML='';
       if(m.expired){ TOKEN=''; $('gbtn').disabled=false; $('gbtn').textContent='Connect Gmail'; $('gst').textContent='The sign-in ran out. Connect again.'; }
-      $('msg').innerHTML='<div class="warn">It stopped: '+esc(m.message)+'</div>'; ready(); } };
+      $('msg').innerHTML='<div class="warn">'+(m.expired?'Google no longer accepts the sign-in (it lasts about an hour). Connect again, then press Read my mail: what was already read is kept.':'It stopped: '+esc(m.message))+'</div>'; ready(); } };
   WORKER.onerror=e=>{ BUSY=false; $('prog').innerHTML=''; $('msg').innerHTML='<div class="warn">The reader could not start: '+esc(e.message||'unknown error')+'</div>'; ready(); };
   const s=saved();
   WORKER.postMessage({cmd:'run',gmail:window.__gmail,state:{token:TOKEN,pan:$('pan').value.trim().toUpperCase(),custom:CUSTOM,files:(s&&s.files)||{}}}); }
