@@ -31,10 +31,6 @@ h1{font-family:var(--display);font-weight:400;font-size:27px;letter-spacing:-.02
 .chip{display:flex;align-items:center;gap:7px;font-family:var(--ui);font-size:11.5px;padding:7px 12px;border-radius:var(--radius);border:1px solid var(--hair2);background:var(--panel)}
 .chip b{font-weight:600} .chip.hot{border-color:var(--ox2);background:#F8E9E6} .chip.warn{border-color:var(--gold);color:var(--gold);background:#F7EEDC} .chip.pos{border-color:var(--gain);color:var(--gain);background:#E4F0E9} .chip.neg{border-color:var(--ox2);background:#F8E9E6}
 .chip .cd{width:6px;height:6px;border-radius:50%;flex:none} .hot .cd{background:var(--ox)} .warn .cd{background:var(--gold)} .pos .cd{background:var(--gain)} .neg .cd{background:var(--ox)}
-.tabs{display:flex;gap:6px;margin:20px 0}
-.tab{font-family:var(--ui);font-size:12px;letter-spacing:.07em;text-transform:uppercase;padding:9px 18px;cursor:pointer;background:var(--panel);border:1px solid var(--hair);color:var(--tx2);border-radius:var(--radius)}
-.tab:hover{color:var(--tx);border-color:var(--hair2)} .tab.on{background:var(--em);color:#ffffff;border-color:var(--em);font-weight:600}
-.view{display:none} .view.on{display:block}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
 .kpi{background:linear-gradient(160deg,var(--panel),var(--bg2));border:1px solid var(--hair);border-radius:var(--radius-lg);padding:17px 19px;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 26px -12px rgba(0,0,0,.10)}
 .kpi::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--accent,var(--rule-strong))}
@@ -207,6 +203,18 @@ button,.tab,.fbtn,a.card,.drop,summary{cursor:pointer}
 .ftnav a.on{background:var(--em);color:#fff;font-weight:600}
 .ftnav a.brand{font-family:var(--display);font-weight:400;font-size:13.5px;color:var(--tx);margin-right:8px;padding-left:0}
 .ftnav a.brand:hover{background:transparent;color:var(--em)}
+/* one page up front, the rest under More */
+.ftnav{overflow:visible}
+.ftmore{position:relative}
+.ftmore summary{list-style:none;font-size:12.5px;color:var(--tx2);padding:8px 13px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.ftmore summary::-webkit-details-marker{display:none}
+.ftmore summary::after{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+.ftmore[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.ftmore summary:hover,.ftmore[open] summary{background:var(--panel2);color:var(--tx)}
+.ftmore summary.on{color:var(--tx);font-weight:600}
+.ftmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:50;min-width:230px;padding:6px;background:var(--panel);border:1px solid var(--hair2);
+  border-radius:12px;box-shadow:0 12px 32px -12px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:2px}
+.ftmenu a{display:block;white-space:nowrap}
 .ftnav svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;flex:none}
 
 /* ---------- CRED Money light world + NeoPOP controls (DESIGN.md). Overrides the older rules above ----------
@@ -251,13 +259,6 @@ h1{font:400 1.75rem/1.12 var(--display);letter-spacing:-.015em}
 .np.ghost{background:var(--panel);color:var(--tx);box-shadow:inset 0 0 0 2px var(--tx);--npr:var(--tx);--npb:var(--tx)}
 .np:disabled{background:var(--hair2);color:var(--tx3);cursor:not-allowed;transform:none}
 .np:disabled::before,.np:disabled::after{display:none}
-/* view tabs: tracked labels, an ink bar under the open one */
-.tabs{gap:4px;margin:30px 0 8px;border-bottom:1px solid var(--hair)}
-.tab{position:relative;background:none;border:none;border-radius:0;box-shadow:none;color:var(--tx2);min-height:48px;padding:0 16px;
-  font:600 .75rem/1 var(--ui);letter-spacing:.14em;text-transform:uppercase}
-.tab:hover{color:var(--tx);background:none;border:none}
-.tab.on{background:none;color:var(--tx);font-weight:700;box-shadow:none;border:none}
-.tab.on::after{content:'';position:absolute;left:16px;right:16px;bottom:-1px;height:3px;background:var(--tx)}
 /* headings: Gloock, caption under it, no icon, no rule */
 h2{display:block;font:400 1.5rem/1.2 var(--display);letter-spacing:-.01em;text-transform:none;color:var(--tx);margin:48px 0 16px;text-wrap:balance}
 h2::after{content:none} h2 svg{display:none}
@@ -357,7 +358,13 @@ td.sym,table.mv td.sym{font:700 .8125rem var(--ui);letter-spacing:.02em} td.r{fo
 .bk-c{display:flex;flex-direction:column-reverse;align-items:flex-end;font:700 1rem/1.3 var(--ui);white-space:nowrap}
 .bk-c small{margin:0 0 3px}
 /* basket rows carry 8 figures (worth, invested, unrealised, booked, dividends, total, today); month rows keep their own */
-.bk:not(.ms) summary{grid-template-columns:minmax(0,1.6fr) repeat(7,minmax(0,1fr)) 24px}
+.bk:not(.ms) summary{grid-template-columns:minmax(0,2.2fr) repeat(5,minmax(0,1fr)) minmax(0,1.5fr) minmax(0,1fr) 24px}
+/* the column names once, above the basket rows, like a table; on a phone the cells wrap, so each keeps its own label */
+.bkhead{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(5,minmax(0,1fr)) minmax(0,1.5fr) minmax(0,1fr) 24px;gap:16px;padding:10px 36px 10px 0;border-bottom:1.5px solid var(--tx);font:600 .75rem/1.3 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);white-space:nowrap}
+.bkhead span+span{text-align:right}
+@media(min-width:621px){.bk:not(.ms) .bk-c>small{display:none}}
+@media(max-width:620px){.bkhead{display:none}}
+.bk-w{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 24px;margin:-6px 0 0 26px;font:600 .8125rem/1.4 var(--ui)}
 .bk[open]{padding-bottom:12px}
 .ms summary{grid-template-columns:minmax(0,1fr) auto}
 .ms table.mv{margin:4px 0 8px}
@@ -384,10 +391,33 @@ a.np{text-decoration:none}
 .hl.mk>div:nth-child(4n+1){padding-left:0;border-left:none}
 .hl.mk>div:nth-child(n+5){border-top:1px dashed var(--hair2)}
 .hl.mk+.hl{margin-top:0;border-top:none}
+.nest{margin-top:10px}
+.bk-n small.watch{display:block;margin-top:4px;font-weight:600;letter-spacing:0;text-transform:none}
+.bk-n small.watch.neg{color:var(--ox)}.bk-n small.watch.pos{color:var(--gain)}.nest>summary .bk-n>span{font-size:1.0625rem}
 .hl.mk.mk5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .hl.mk.mk5>div:nth-child(5){padding-left:20px;border-left:1px dashed var(--hair2);border-top:none}
+.lgd .lgb{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border:1px solid var(--hair2);border-radius:999px;
+  background:var(--panel);font:inherit;color:var(--tx);cursor:pointer;transition:opacity .2s,background .2s}
+.lgd .lgb i{display:inline-block;width:14px;height:3px;border-radius:2px}
+.lgd .lgb[aria-pressed="false"]{opacity:.45;background:transparent}.lgd .lgb[aria-pressed="false"] line{stroke:var(--hair2)}.lgd .lgb[aria-pressed="false"] i{background:var(--hair2)!important}
+.lgd .lgb:hover{border-color:var(--tx)}
+.rng{display:flex;flex-wrap:wrap;gap:6px;margin-top:28px}
+.rng button{min-height:36px;min-width:44px;padding:0 12px;border:1px solid var(--hair2);border-radius:999px;background:var(--panel);
+  font:600 .8125rem/1 var(--ui);color:var(--tx2);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.rng button:hover{border-color:var(--tx);color:var(--tx)}
+.rng button[aria-pressed="true"]{background:var(--tx);border-color:var(--tx);color:var(--panel)}
 .tsc.meas{touch-action:pan-y}.tsc.meas svg{cursor:crosshair}
 .tip .big{font:700 1.25rem/1.3 var(--ui);margin:2px 0}
+.tip .tr2 i.mk-b{width:10px;height:10px;border-radius:50%;background:#077f47}.tip .tr2 i.mk-s{width:10px;height:10px;border-radius:1px;background:#c2352d}
+/* motion: lists open and close instead of jumping; tooltips fade. Browsers without these features stay instant. */
+:root{interpolate-size:allow-keywords}
+.no-anim details.bk::details-content{transition:none!important}
+details.bk::details-content{block-size:0;overflow:clip;transition:block-size .34s cubic-bezier(.22,.8,.24,1),content-visibility .34s allow-discrete}
+details.bk[open]::details-content{block-size:auto}
+.tip{transition:opacity .16s ease-out,display .16s allow-discrete;opacity:1}
+.tip[hidden]{display:none;opacity:0}
+@starting-style{.tip{opacity:0}}
+@media(prefers-reduced-motion:reduce){details.bk::details-content,.tip{transition:none}}
 @media(max-width:620px){.stk-in{padding:20px 16px 28px}h2.stk-h{font-size:1.75rem}}
 @media(max-width:620px){.hl.mk{grid-template-columns:1fr 1fr}.hl.mk>div:nth-child(odd){border-left:none;padding-left:0}
   .hl.mk>div:nth-child(even){border-left:1px dashed var(--hair2);padding-left:16px}.hl.mk>div:nth-child(-n+2){border-top:none}
@@ -404,8 +434,8 @@ a.np{text-decoration:none}
   .hv{font-size:2.5rem}.refresh{align-items:flex-start}
   .cf-hero,.big{grid-template-columns:1fr}.cf-card+.cf-card,.bigc+.bigc{padding-left:0;border-left:none;border-top:1px dashed var(--hair2)}}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-@media(max-width:620px){.tabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;max-width:100%}.tabs .tab{flex:none}}
-.mvgrid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.mvgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.mvcol{min-width:0;overflow-x:auto}
 .mvh{font-family:var(--disp,inherit);font-size:15px;font-weight:600;margin:0 0 6px}
 table.mv{width:100%;border-collapse:collapse;font-size:13px}
 table.mv th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);font-weight:600;text-align:left;padding:0 10px 8px 0;border-bottom:1px solid var(--hair2);white-space:nowrap}
@@ -413,42 +443,143 @@ table.mv td{padding:8px 10px 8px 0;border-bottom:1px dashed var(--hair);font-var
 table.mv th.r,table.mv td.r{text-align:right}
 table.mv td.sym{font-weight:600}
 table.mv th:last-child,table.mv td:last-child{padding-right:0}
-@media(max-width:1100px){.mvgrid{grid-template-columns:1fr}}
+@media(max-width:1100px){.mvgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){table.mv .w{display:none}}
+/* ---------- app shell: top bar (brand, search, status), left sidebar (pages and their views), bottom bar on small screens ---------- */
+[hidden]{display:none!important}
+.ftnav{max-width:1320px;gap:10px}
+.ftsp{flex:1}
+#stksearch,.qin{min-height:40px;padding:0 14px;border:1px solid var(--hair2);border-radius:999px;background:var(--panel);font:500 .875rem/1 var(--ui);color:var(--tx)}
+#stksearch{flex:0 1 260px;min-width:110px}
+#stksearch::placeholder,.qin::placeholder{color:var(--tx3)}
+.qin{display:block;min-height:44px;width:min(320px,100%)}
+.ftstat{display:inline-flex;align-items:center;gap:8px;font:500 .8125rem/1.3 var(--ui);color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ftbtn{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:40px;padding:0 14px;border:1px solid var(--hair2);border-radius:999px;background:var(--panel);
+  font:600 .8125rem/1 var(--ui);color:var(--tx);cursor:pointer;white-space:nowrap}
+.ftbtn:hover{border-color:var(--tx)}
+.ftmenu button{display:block;width:100%;text-align:left;background:none;border:none;border-radius:999px;min-height:40px;padding:0 15px;font:600 .8125rem/1 var(--ui);color:var(--tx2);cursor:pointer}
+.ftmenu button:hover{background:var(--panel2);color:var(--tx)}
+.ftnav .ftmore{display:none}
+.shell{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:start}
+.shell .wrap{max-width:none;margin:0}
+.side{position:sticky;top:12px;padding:6px 0 24px}
+.side nav{display:flex;flex-direction:column;gap:2px}
+.side a,.side button{display:flex;align-items:center;min-height:40px;padding:0 15px;border-radius:999px;font:600 .875rem/1 var(--ui);color:var(--tx2);
+  text-decoration:none;background:none;border:none;cursor:pointer;text-align:left}
+.side a:hover,.side button:hover{background:var(--panel);color:var(--tx)}
+.side a[aria-current="page"]{background:var(--tx);color:#fff;font-weight:700}
+.side .s2{min-height:32px;margin-left:14px;font-weight:500;font-size:.8125rem}
+.side .s2[aria-current="true"]{color:var(--tx);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.side .sk{margin:22px 15px 6px;font:600 .6875rem/1 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--tx3)}
+.side .s3{min-height:32px;font-weight:500;font-size:.8125rem}
+.botbar{display:none}
+/* Home: the net worth strip, then baskets beside movers and what needs you */
+.hl.nw{margin-top:0}
+.hl.nw dd{font-size:1.625rem}
+.hl.nw dd.nwv{font:400 2.5rem/1.05 var(--display);letter-spacing:-.01em}
+.hl.nw dd .pc{font-size:1rem;font-weight:600}
+.hl.nw small a{color:inherit}
+.hl.nw small a:hover{color:var(--tx)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:0 44px}
+#pg-home .hgrid h2{margin:26px 0 8px;font-size:1.3125rem}
+#pg-home .hgrid h2 small{display:inline;margin:0 0 0 10px}
+#pg-home .hgrid td.sym{white-space:normal;line-height:1.35}
+#pg-home .hgrid td{height:40px;padding-top:4px;padding-bottom:4px}
+#pg-home .hgrid button.stk{min-height:30px}
+.mv2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;align-items:start}
+.flag{margin-top:2px}
+.flag{display:inline-block;margin-left:10px;padding:2px 8px;border:1px solid var(--goldline);background:var(--goldbg);color:var(--gold);border-radius:999px;
+  font:600 .6875rem/1.4 var(--ui);letter-spacing:.02em;white-space:nowrap;vertical-align:middle}
+table.mv{width:100%}
+table.mv td.sym a{color:inherit;text-decoration:underline;text-decoration-color:var(--hair2);text-decoration-thickness:1.5px;text-underline-offset:4px}
+table.mv td.sym a:hover{text-decoration-color:var(--tx)}
+.needs{list-style:none;border-top:1.5px solid var(--tx)}
+.needs li{border-bottom:1px dashed var(--hair2);font-size:.875rem;line-height:1.45}
+.needs li>a,.needs li>span{display:block;padding:9px 0;color:var(--tx);text-decoration:none}
+.needs li>a:hover{text-decoration:underline;text-underline-offset:4px}
+.needs li.dim{padding:11px 0}
+p.more{margin-top:10px;font-size:.875rem}
+.bktools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:24px 0 4px}
+.mhead{display:flex;align-items:center;gap:14px;margin:32px 0 12px}
+.mhead h2{margin:0;flex:1;min-width:0}
+.fbtn.sq{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;padding:0}
+.fbtn:disabled{opacity:.4;cursor:not-allowed}
+.rng.fy{margin-top:22px}
+.bk.ana{margin-top:28px}
+/* one scrolling page: a rule and air between the four sections, a lighter one between the parts of P&L */
+.wrap>section+section{margin-top:72px;padding-top:40px;border-top:1.5px solid var(--tx)}
+.wrap>section,.wrap [id^="sec-"]{scroll-margin-top:16px}
+.part{margin-top:48px;padding-top:8px;border-top:1px solid var(--hair2)}
+#sec-holdings-us,#sec-holdings-top,#sec-holdings-mf,#sec-holdings-nps{margin-top:40px}
+.hl.nw small a{white-space:nowrap}   /* an account link never breaks across two lines */
+@media(min-width:621px){#pg-holdings table.mv button.stk,#pg-pnl table.mv button.stk,#pg-dividends table.mv button.stk{min-height:30px}}
+table.mv td.wrap{white-space:normal;line-height:1.35;min-width:16ch}
+@media(max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr)} .side{display:none} .ftnav .ftmore{display:block}
+  .ftstat #upd{display:none} .hgrid{grid-template-columns:minmax(0,1fr)}
+  .botbar{display:flex;gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel);border-top:1px solid var(--hair2);
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .botbar a{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;font:600 .8125rem/1 var(--ui);color:var(--tx2);text-decoration:none}
+  .botbar a[aria-current="page"]{background:var(--tx);color:#fff;font-weight:700}
+  body{padding-bottom:84px}
+}
+@media(max-width:620px){.ftbtn span{display:none}.ftbtn{padding:0 11px}.ftnav{gap:6px;padding:10px 12px}.ftnav a.brand{font-size:1.0625rem;margin-right:0;padding-right:6px}
+  #stksearch{flex:1 1 80px}.hl.nw dd.nwv{font-size:2rem}.hl.nw dd{font-size:1.375rem}
+  /* phone: Worth across the top, the day's move and total P&L side by side under it, so baskets start higher */
+  .hl.nw{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hl.nw>div:first-child{grid-column:1/-1}
+  .hl.nw>div:nth-child(3){border-top:1px dashed var(--hair2);border-left:1px dashed var(--hair2);padding-left:16px}
+  .hl.nw>div:nth-child(n+2) small{display:none}}
 </style></head><body>
-<div class="ftbar"><nav class="ftnav" aria-label="Main">
+<div class="ftbar"><nav class="ftnav" aria-label="Site">
 <a href="index.html" class="brand">sharecase</a>
-<a href="basket.html" data-p="basket.html"><svg viewBox="0 0 24 24"><path d="M3 7h18l-1.6 11.2A2 2 0 0 1 17.4 20H6.6a2 2 0 0 1-2-1.8L3 7Z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/></svg>Baskets</a>
-<a href="dashboard.html" data-p="dashboard.html"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Dashboard</a>
-<a href="onboarding.html" data-p="onboarding.html"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>One-click setup</a>
-<a href="friends.html" data-p="friends.html"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2V5Z"/><path d="M9 3v18"/></svg>Guide</a>
-<a href="baskets.html" data-p="baskets.html"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Tracker</a><a href="method.html" data-p="method.html"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>Method</a></nav></div>
+<input type="search" id="stksearch" list="stklist" placeholder="Search a stock" aria-label="Search a stock to open its card" autocomplete="off"><datalist id="stklist"></datalist>
+<span class="ftsp"></span>
+<span class="ftstat"><span class="dot"></span><span id="upd">loading…</span></span>
+<button type="button" class="ftbtn" onclick="load(true)" aria-label="Refresh prices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>Refresh</span></button>
+<button type="button" class="ftbtn" onclick="togglePrivate()" aria-label="Hide or show amounts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span id="privbtn">Hide amounts</span></button>
+<details class="ftmore"><summary>More</summary><div class="ftmenu">
+<a href="basket.html" data-p="basket.html">Basket workbench</a>
+<a href="friends.html" data-p="friends.html">Guide to a shared basket</a>
+<a href="onboarding.html" data-p="onboarding.html">One-click ordering setup</a>
+<a href="method.html" data-p="method.html">Method</a>
+<button type="button" data-import>Import files</button>
+</div></details></nav></div>
 <script>(function(){var f=location.pathname.split('/').pop()||'index.html';
 document.querySelectorAll('.ftnav a[data-p]').forEach(function(a){
-  if(a.getAttribute('data-p')===f){a.classList.add('on');a.setAttribute('aria-current','page');}});})();</script>
+  if(a.getAttribute('data-p')===f){a.classList.add('on');a.setAttribute('aria-current','page');}});var m=document.querySelector('.ftmore');if(m){if(m.querySelector('a.on'))m.querySelector('summary').classList.add('on');document.addEventListener('click',function(e){if(m.open&&!m.contains(e.target))m.open=false;});document.addEventListener('keydown',function(e){if(e.key==='Escape')m.open=false;});}})();</script>
+<div class="shell">
+<aside class="side"><nav aria-label="Pages">
+<a href="#home" data-tab="home">Home</a>
+<a href="#holdings" data-tab="holdings">Holdings</a>
+<a class="s2" href="#holdings/basket" data-sub="holdings/basket">By basket</a>
+<a class="s2" href="#holdings/top" data-sub="holdings/top">Movers, best and worst</a>
+<a class="s2" href="#holdings/mf" data-sub="holdings/mf">Mutual funds</a>
+<a class="s2" href="#holdings/nps" data-sub="holdings/nps">NPS</a>
+<a class="s2" href="#holdings/us" data-sub="holdings/us">US stocks</a>
+<a href="#pnl" data-tab="pnl">P&amp;L</a>
+<a class="s2" href="#pnl/months" data-sub="pnl/months">Months</a>
+<a class="s2" href="#pnl/stocks" data-sub="pnl/stocks">By stock</a>
+<a class="s2" href="#pnl/trades" data-sub="pnl/trades">Trades</a>
+<a class="s2" href="#pnl/neversold" data-sub="pnl/neversold">Never sold</a>
+<a class="s2" href="#pnl/winrate" data-sub="pnl/winrate">Win rate</a>
+<a href="#dividends" data-tab="dividends">Dividends</a>
+<div class="sk">More</div>
+<a class="s3" href="basket.html">Basket workbench</a>
+<a class="s3" href="friends.html">Guide to a shared basket</a>
+<a class="s3" href="onboarding.html">One-click ordering setup</a>
+<a class="s3" href="method.html">Method</a>
+<button type="button" class="s3" data-import>Import files</button>
+</nav></aside>
 <div class="wrap">
-<div class="top">
-  <div><h1>Your portfolio</h1><div class="sub">Every basket and every holding, priced live</div></div>
-  <div class="refresh"><div style="display:flex;align-items:center;gap:8px"><span class="dot"></span><span id="upd">loading…</span></div>
-    <div class="acts"><button class="np" onclick="load()">Refresh prices</button><button class="np ghost" id="privbtn" onclick="togglePrivate()">Hide amounts</button></div></div>
-</div>
-<div id="rail" class="rail"></div>
-<div class="tabs">
-  <button class="tab on" data-v="overview">Overview</button>
-  <button class="tab" data-v="live">Live Holdings</button>
-  <button class="tab" data-v="realized">Realised</button>
-  <button class="tab" data-v="neversold">Never Sold</button>
-  <button class="tab" data-v="story">The Paradox</button>
-</div>
-<div id="upbar" style="margin-bottom:18px"></div>
-<div class="view on" id="overview"></div>
-<div class="view" id="live"></div>
-<div class="view" id="realized"></div>
-<div class="view" id="neversold"></div>
-<div class="view" id="story"></div>
+<div id="upbar" style="margin-bottom:18px" hidden></div>
+<section id="pg-home"></section>
+<section id="pg-holdings"></section>
+<section id="pg-pnl"></section>
+<section id="pg-dividends"></section>
 <dialog id="stkdlg" class="stkdlg" aria-labelledby="stkh"><div class="stk-in" id="stkb"></div></dialog>
 <div class="foot">FIFO-matched · Zerodha tradebook · live holdings at last price · auto-refresh 30s · cumulative realised = in-window round-trips + pre-April booked (Console-confirmed) · not investment advice</div>
-</div>
+</div></div>
+<nav class="botbar" aria-label="Pages"><a href="#home" data-tab="home">Home</a><a href="#holdings" data-tab="holdings">Holdings</a><a href="#pnl" data-tab="pnl">P&amp;L</a><a href="#dividends" data-tab="dividends">Dividends</a></nav>
 <script>
 // ---- Indian number formatting: ₹1.34L, ₹14.3k, ₹532 ----
 // PRIVACY, shared with the Tracker: the same 'sc_private' switch masks every rupee and share count on
@@ -459,7 +590,7 @@ const Q=v=>PRIVATE?'•••':String(v);
 function togglePrivate(){ PRIVATE=!PRIVATE; try{ localStorage.setItem('sc_private',PRIVATE?'1':'0'); }catch(e){} rerender(); }
 addEventListener('storage',e=>{ if(e.key==='sc_private'){ PRIVATE=e.newValue==='1'; rerender(); } });
 function rerender(){ const b=document.getElementById('privbtn'); if(b) b.textContent=PRIVATE?'Show amounts':'Hide amounts';
-  if(DATA){ render(DATA); renderNeverSold(DATA); renderUpbar(); } }
+  if(DATA){ render(DATA); renderUpbar(); } }
 // "today" is only true when the prices are live. A snapshot's day move is from the snapshot's session.
 let DAYW='today';
 addEventListener('DOMContentLoaded',()=>{ const b=document.getElementById('privbtn'); if(b) b.textContent=PRIVATE?'Show amounts':'Hide amounts'; });
@@ -474,7 +605,7 @@ const cls=v=>v>=0?'pos':'neg', ec=v=>v>=0?'e':'o', sign=v=>v>=0?'+':'−';
 // "−NaN% on cost" or "Infinity : 1", both of which rendered as if they were measurements.
 const pctOf=(a,b)=>b?sign(a/b*100)+Math.abs(a/b*100).toFixed(1)+'%':'—',
       xOf=(a,b)=>b?Math.abs(a/b).toFixed(1)+' : 1':'—';
-let DATA=null, fState={q:'',grp:'all',sort:'pnl',dir:-1};
+let DATA=null;
 
 // CHARTS. One renderer for every line and bar chart on the page. The old three each labelled every
 // point and every date, so on a long history the values and dates overprinted into an unreadable band,
@@ -486,8 +617,11 @@ let DATA=null, fState={q:'',grp:'all',sort:'pnl',dir:-1};
 //  - x is TIME, not point index, so an uneven run of trading days is not drawn as evenly spaced.
 const CHARTS={};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const DT=d=>Date.parse(d+'T00:00:00');
-const fmtDate=d=>{const x=new Date(d+'T00:00:00');return x.getDate()+' '+MON[x.getMonth()]+' '+x.getFullYear();};
+const DT=d=>Date.parse(d.length>10?d:d+'T00:00:00');            // 'YYYY-MM-DD', or an intraday 'YYYY-MM-DDTHH:MM'
+const hhmm=x=>String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0');
+const fmtDate=d=>{const x=new Date(d.length>10?d:d+'T00:00:00');
+  return d.length>10?hhmm(x)+', '+x.getDate()+' '+MON[x.getMonth()]:x.getDate()+' '+MON[x.getMonth()]+' '+x.getFullYear();};
+const dur=ms=>ms<36e5?Math.round(ms/6e4)+' min':ms<864e5?(+(ms/36e5).toFixed(1))+' hours':Math.round(ms/864e5)+' days';
 const fmtMonth=(m,yearOnly)=>{const [y,mm]=m.split('-');return yearOnly?y:MON[+mm-1]+' ’'+y.slice(2);};
 const pctF=v=>(v>0?'+':v<0?'−':'')+(+Math.abs(v).toFixed(1))+'%';
 function chartSlot(id,spec){CHARTS[id]=spec;return `<div class="tsc" id="${id}"></div>`;}
@@ -501,8 +635,19 @@ function niceTicks(lo,hi,n){ if(lo===hi){lo-=1;hi+=1;}
   const raw=(hi-lo)/n, mag=10**Math.floor(Math.log10(raw)), e=raw/mag, st=(e>=7.5?10:e>=3.5?5:e>=1.5?2:1)*mag;
   const out=[], top=Math.ceil(hi/st-1e-9)*st;   // round OUT on both ends, so no point sits past the last tick
   for(let v=Math.floor(lo/st+1e-9)*st; v<=top+st*1e-9; v+=st) out.push(Math.round(v/st)*st); return out; }
-// month starts, thinned to fit; years once a long history would crowd the months
+// An intraday axis spaced by bar, not by clock, so nights and weekends take no width: a tick where each day
+// starts (1W) or each hour starts (1D), thinned to fit.
+function evenTicks(ts,maxN){const thin=a=>{const k=Math.ceil(a.length/Math.max(1,maxN));return a.filter((_,i)=>i%k===0);}, out=[];
+  const days=new Set(ts.map(t=>new Date(t).toDateString())).size; let prev=null;
+  if(days>1){ts.forEach(t=>{const k=new Date(t).toDateString(); if(k!==prev){out.push(t);prev=k;}});
+    return {ticks:thin(out),fmt:t=>{const x=new Date(t);return x.getDate()+' '+MON[x.getMonth()];}};}
+  ts.forEach(t=>{const h=new Date(t).getHours(); if(h!==prev){out.push(t);prev=h;}});
+  return {ticks:thin(out.slice(1)),fmt:t=>hhmm(new Date(t))};}
+// month starts, thinned to fit; years once a long history would crowd the months; days on a span under ten weeks
 function dateTicks(t0,t1,maxN){const a=new Date(t0),z=new Date(t1);
+  if(t1-t0<70*864e5){const step=[1,2,7,14].find(k=>(t1-t0)/(k*864e5)<=maxN)||14, out=[];
+    for(let d=new Date(a.getFullYear(),a.getMonth(),a.getDate()+1); d.getTime()<=t1; d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+step)) out.push(d.getTime());
+    return {ticks:out,fmt:t=>{const x=new Date(t);return x.getDate()+' '+MON[x.getMonth()];}};}
   const span=(z.getFullYear()-a.getFullYear())*12+z.getMonth()-a.getMonth();
   const step=[1,2,3,6,12,24,48].find(k=>span/k<=maxN)||48, out=[];
   for(let d=new Date(a.getFullYear(),a.getMonth()+1,1); d.getTime()<=t1; d=new Date(d.getFullYear(),d.getMonth()+1,1))
@@ -522,14 +667,19 @@ function yAxis(yt,Y,L,W,R,fmt){return yt.map(v=>`<line x1="${L}" x2="${W-R}" y1=
   +`<text x="${L-8}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" class="axl">${escH(fmt(v))}</text>`).join('');}
 function lineChart(sp,W){
   const H=sp.h||230, L=sp.leftPad||62, R=sp.endPad||70, T=16, B=28, fmt=sp.fmt||M;
-  const ser=sp.series.filter(x=>x.pts&&x.pts.length);
+  const ser=sp.series.filter(x=>x.pts&&x.pts.length&&!(sp.off&&sp.off.has(x.name)));
   if(!ser.length||ser[0].pts.length<2) return '<div class="note" style="padding:28px;text-align:center">Not enough points to plot yet.</div>';
   const all=ser.flatMap(x=>x.pts), ts=all.map(p=>DT(p.d)), t0=Math.min(...ts), t1=Math.max(...ts);
   let lo=Math.min(...all.map(p=>p.v),...(sp.extra||[])), hi=Math.max(...all.map(p=>p.v),...(sp.extra||[]));
   if(sp.zero!==false){lo=Math.min(lo,0);hi=Math.max(hi,0);}
   const yt=niceTicks(lo,hi,4); lo=yt[0]; hi=yt[yt.length-1];
-  const X=t=>L+(W-L-R)*(t1===t0?.5:(t-t0)/(t1-t0)), Y=v=>T+(H-T-B)*(hi-v)/((hi-lo)||1), base=Y(Math.max(lo,Math.min(0,hi)));
-  const dt=dateTicks(t0,t1,Math.max(2,Math.floor((W-L-R)/60)));
+  // sp.even: x by bar index (intraday), so a closed market takes no width; X still takes a time, interpolated
+  const ts0=ser[0].pts.map(p=>DT(p.d)), n0=ts0.length;
+  const X=sp.even?(t=>{if(t<=ts0[0])return L; if(t>=ts0[n0-1])return W-R; let a=0,b=n0-1;
+      while(b-a>1){const m=(a+b)>>1; if(ts0[m]<=t)a=m; else b=m;} return L+(W-L-R)*(a+(t-ts0[a])/((ts0[b]-ts0[a])||1))/(n0-1);})
+    :t=>L+(W-L-R)*(t1===t0?.5:(t-t0)/(t1-t0)), Y=v=>T+(H-T-B)*(hi-v)/((hi-lo)||1), base=Y(Math.max(lo,Math.min(0,hi)));
+  const Tx=sp.even?(mx=>ts0[Math.max(0,Math.min(n0-1,Math.round((mx-L)/(W-L-R)*(n0-1))))]):(mx=>t0+(mx-L)/(W-L-R)*(t1-t0));
+  const dt=sp.even?evenTicks(ts0,Math.max(2,Math.floor((W-L-R)/70))):dateTicks(t0,t1,Math.max(2,Math.floor((W-L-R)/60)));
   let g=yAxis(yt,Y,L,W,R,fmt)+dt.ticks.map(t=>`<text x="${X(t).toFixed(1)}" y="${H-8}" text-anchor="middle" class="axl">${dt.fmt(t)}</text>`).join('');
   let m='';const labels=[];
   ser.forEach(x=>{const P=x.pts.map(p=>[X(DT(p.d)),Y(p.v)]);
@@ -543,7 +693,7 @@ function lineChart(sp,W){
     if(ser.length===1){const vs=x.pts.map(p=>p.v), iH=vs.indexOf(Math.max(...vs)), iL=vs.indexOf(Math.min(...vs));
       if(iH!==vs.length-1) labels.push({x:P[iH][0],y:P[iH][1]-9,txt:'high '+fmt(vs[iH]),anchor:'middle',pri:1});
       if(iL!==vs.length-1&&iL!==iH&&vs[iL]<0) labels.push({x:P[iL][0],y:P[iL][1]+18,txt:'low '+fmt(vs[iL]),anchor:'middle',pri:2});}});
-  sp._geo={L,R,T,B,W,H,X,Y,t0,t1,ser};
+  sp._geo={L,R,T,B,W,H,X,Y,Tx,t0,t1,ser};
   return `<svg width="${W}" height="${H}" class="chart" role="img" aria-label="${escH(sp.title||'chart')}">${g}${m}${placeLabels(labels,L,W)}`
     +(sp.overlay?sp.overlay(sp._geo):'')
     +(sp.measure?`<rect class="mband" x="0" y="${T}" width="0" height="${H-T-B}" fill-opacity=".12" visibility="hidden"/><line class="xa" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="#46534C" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>`:'')
@@ -559,7 +709,8 @@ function bindHover(el,sp){const g=sp._geo; if(!g) return;
   const vis=(n,on)=>n&&n.setAttribute('visibility',on?'visible':'hidden');
   const hide=()=>{vis(xh,0);vis(band,0);vis(xa,0);tip.hidden=true;a=null;held=false;};
   const at=e=>{const r=svg.getBoundingClientRect(), mx=e.clientX-r.left; if(mx<g.L||mx>g.W-g.R) return -1;
-    const t=g.t0+(mx-g.L)/(g.W-g.L-g.R)*(g.t1-g.t0); let i=0,best=Infinity;
+    const mk=(sp.marks||[]).find(m=>Math.abs(g.X(DT(m.d))-mx)<8), mi=mk?pts.findIndex(p=>p.d===mk.d):-1; if(mi>=0) return mi;  // a trade within 8px wins
+    const t=g.Tx(mx); let i=0,best=Infinity;
     pts.forEach((p,k)=>{const dd=Math.abs(DT(p.d)-t); if(dd<best){best=dd;i=k;}}); return i;};
   const line=(n,i)=>{const x=g.X(DT(pts[i].d)); n.setAttribute('x1',x); n.setAttribute('x2',x); vis(n,1); return x;};
   const add=(c,txt)=>{const n=document.createElement('div'); n.className=c; n.textContent=txt; tip.appendChild(n); return n;};
@@ -571,17 +722,28 @@ function bindHover(el,sp){const g=sp._geo; if(!g) return;
     const i=at(e); if(i<0){ if(!held) hide(); return; }
     const x=line(xh,i); tip.textContent='';
     if(held&&i!==a){                                              // earlier day to later day, whichever way the drag went
-      const [p,q]=a<i?[pts[a],pts[i]]:[pts[i],pts[a]], x0=line(xa,a), ch=q.v-p.v;
+      const [p,q]=a<i?[pts[a],pts[i]]:[pts[i],pts[a]], x0=line(xa,a);
+      // 'ret': every line is a cumulative % since the start, so the return between two days compounds:
+      // (1 + later) / (1 + earlier) - 1, never later - earlier
+      const R=sp.measure==='ret'?g.ser.map(sx=>{const P=sx.pts.find(z=>z.d===p.d), Q=sx.pts.find(z=>z.d===q.d);
+        return P&&Q?{sx,r:((1+Q.v/100)/(1+P.v/100)-1)*100}:null;}).filter(Boolean):null;
+      const ch=R?(R[0]?R[0].r:0):q.v-p.v;
       band.setAttribute('x',Math.min(x,x0)); band.setAttribute('width',Math.abs(x-x0)); band.setAttribute('fill',ch>=0?'#077f47':'#c2352d'); vis(band,1);
-      add('td',`${fmtDate(p.d)} to ${fmtDate(q.d)} · ${Math.round((DT(q.d)-DT(p.d))/864e5)} days`);
-      if(p.v>0) add('big '+cls(ch),`${sign(ch)}${Math.abs(ch/p.v*100).toFixed(2)}%`);
-      add('td',`${fmt(p.v)} to ${fmt(q.v)}, ${sign(ch)}${fmt(Math.abs(ch))}`);
+      add('td',`${fmtDate(p.d)} to ${fmtDate(q.d)} · ${dur(DT(q.d)-DT(p.d))}`);
+      if(R) R.forEach(({sx,r})=>{const row=document.createElement('div'); row.className='tr2'; const k=document.createElement('i'); k.style.background=sx.color;
+        const v=document.createElement('b'); v.className=cls(r); v.textContent=`${sign(r)}${Math.abs(r).toFixed(2)}%`;
+        const n=document.createElement('span'); n.textContent=sx.name; row.append(k,v,n); tip.appendChild(row);});
+      else{ if(p.v>0) add('big '+cls(ch),`${sign(ch)}${Math.abs(ch/p.v*100).toFixed(2)}%`);
+        add('td',`${fmt(p.v)} to ${fmt(q.v)}, ${sign(ch)}${fmt(Math.abs(ch))}`);}
       return put(x);}
     vis(band,0); vis(xa,0); add('td',fmtDate(pts[i].d));
     g.ser.forEach(sx=>{const p=sx.pts.find(q=>q.d===pts[i].d); if(!p) return;
       const row=document.createElement('div'); row.className='tr2'; const k=document.createElement('i'); k.style.background=sx.color;
       const v=document.createElement('b'); v.textContent=fmt(p.v); const n=document.createElement('span'); n.textContent=sx.name;
       row.append(k,v,n); tip.appendChild(row);});
+    (sp.marks||[]).filter(m=>m.d===pts[i].d).forEach(m=>{const row=document.createElement('div'); row.className='tr2';
+      const k=document.createElement('i'); k.className=m.buy?'mk-b':'mk-s'; const v=document.createElement('b'); v.textContent=m.pt||PX(m.px);
+      const n=document.createElement('span'); n.textContent=m.txt; row.append(k,v,n); tip.appendChild(row);});
     put(x);};
   if(band){
     el.onpointerdown=e=>{const i=at(e); if(i<0) return; a=i; held=true; try{el.setPointerCapture(e.pointerId);}catch(_){} el.onpointermove(e);};
@@ -599,7 +761,7 @@ function bindBars(el){const tip=document.createElement('div');tip.className='tip
       tip.hidden=false;const x=+r.getAttribute('x')+(+r.getAttribute('width'))/2, W=el.clientWidth;
       tip.style.left=Math.max(0,Math.min(x+10,W-tip.offsetWidth))+'px';tip.style.top='4px';};
     r.onmouseleave=()=>tip.hidden=true;
-    r.onclick=()=>{const d=document.querySelector(`details.ms[data-m="${m}"]`);if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});}};});}
+    r.onclick=()=>{ if(L.length) location.hash='#pnl/months/'+m; };});}
 function barChart(sp,W){
   const H=sp.h||230, L=62, R=12, T=18, B=28, fmt=sp.fmt||M;
   // continuous months: a month with no sale is a zero bar, not a gap the axis silently skips
@@ -684,31 +846,38 @@ function bindAllocTips(){
 function holdRow(h,mx){const pos=h.pnl>=0,pct=Math.abs(h.pnl)/mx*50,rp=(h.ltp-h.avg)/h.avg*100;
   let sl='';if(h.sl){const dist=(h.ltp-h.sl)/h.ltp*100;const col=dist<7?'#c2352d':dist<12?'#8a5f0f':'#077f47';sl=`<div class="sl-wrap" title="SL ₹${h.sl} · ${dist.toFixed(1)}% away"><div class="sl-fill" style="width:${Math.max(3,Math.min(100,100-dist*3)).toFixed(0)}%;background:${col}"></div></div>`}
   return `<div class="hr" tabindex="0"><div><div class="hr-s">${SK(h.s)}</div>${sl}</div><div class="hr-q">${Q(h.q)} @ ₹${h.avg.toLocaleString('en-IN',{maximumFractionDigits:0})}</div><div class="hr-track"><div class="hr-bar ${ec(h.pnl)}" style="width:${pct.toFixed(1)}%;${pos?'left:50%':'right:50%'}"></div></div><div class="hr-day ${cls(h.day)}">${sign(h.day)}${Math.abs(h.day).toFixed(1)}%<br><span class="dim" style="font-size:11px">${DAYW}</span></div><div class="hr-v ${cls(h.pnl)}">${M(h.pnl)}<small>${sign(rp)}${Math.abs(rp).toFixed(1)}%</small></div></div>`}
-function groupedHoldings(H){const tot=H.reduce((t,h)=>t+h.q*h.ltp,0)||1, B=(DATA&&DATA._baskets)||{};
+// A manager rebalance you have not followed (Netfolio's rebalance_watch.py): what following it would have made
+// since it was issued, positive when following would have been better.
+const wTxt=w=>{const x=new Date(w.since+'T00:00:00'); return `${w.kind==='declined'?'Declined':'Not placed'}: ${x.getDate()} ${MON[x.getMonth()]} rebalance · ${w.gap>=0?`cost you ${Mfull(w.gap)}`:`holding ${Mfull(-w.gap)} ahead`}`;};
+// One basket's numbers, computed once: the Holdings rows and Home both read them, so they cannot disagree.
+function basketStats(H){const B=(DATA&&DATA._baskets)||{};
   // A group is named by the rule basketRows uses (a renamed basket, else its label, else its tag); this maps
   // that name back to the tag live.json's _baskets is keyed by, so booked profit and dividends can join.
   const tagOf={}; try{ const sv=JSON.parse(localStorage.getItem('sc_basket_data')||'null'), map=sv&&sv.text?JSON.parse(sv.text):null,
     names=JSON.parse(localStorage.getItem('sc_basket_names')||'{}');
     Object.entries((map&&map.batches)||{}).forEach(([k,b])=>{tagOf[names[b.tag||k]||b.label||b.tag||k]=b.tag||k;}); }catch(e){}
   const byg={};H.forEach(h=>(byg[h.grp]=byg[h.grp]||[]).push(h));
-  const un=s=>String(s).replace(/-(BE|BZ|BL|IV)$/,'');
-  // One dropdown per smallcase. The summary is the basket's own numbers: what it holds (unrealised), what it
-  // already booked, the dividends it was paid, and the three together, like smallcase's "Total returns".
-  // Inside, its stocks as a table, so any column sorts (sorttable.js); biggest fall first until you choose.
-  return groupList(H).filter(g=>byg[g]).map(g=>{const L=byg[g].sort((x,y)=>x.pnl-y.pnl), X=B[tagOf[g]]||{}, S=X.syms||{},
+  return groupList(H).filter(g=>byg[g]).map(g=>{const L=byg[g].sort((x,y)=>x.pnl-y.pnl), X=B[tagOf[g]]||{},
       inv=L.reduce((t,h)=>t+h.q*h.avg,0), val=L.reduce((t,h)=>t+h.q*h.ltp,0), pnl=val-inv, day=L.reduce((t,h)=>t+(h.dpnl||0),0),
-      bk=X.realised||0, dv=X.dividends||0, tt=pnl+bk+dv, sx=sym=>S[sym]||S[un(sym)]||{},
+      bk=X.realised||0, dv=X.dividends||0, tt=pnl+bk+dv,
       // Money put in = what you paid for every buy minus what every sale returned = cost of what is held minus
       // profit already booked. Total return is judged against that, as smallcase does; return on cost (the
       // Return column) is for what you hold now. Booked more than the cost left means no meaningful base: '—'.
       put=inv-bk, totPct=put>0?pctOf(tt,put):'—';
+    return {g,tag:tagOf[g],L,X,S:X.syms||{},inv,val,pnl,day,bk,dv,tt,put,totPct,W:(X.watch||[]).filter(w=>typeof w.gap==='number')};});}
+function groupedHoldings(H){const tot=H.reduce((t,h)=>t+h.q*h.ltp,0)||1, B=(DATA&&DATA._baskets)||{};
+  const un=s=>String(s).replace(/-(BE|BZ|BL|IV)$/,'');
+  // One dropdown per basket. The summary is the basket's own numbers: what it holds (unrealised), what it
+  // already booked, the dividends it was paid, and the three together, like smallcase's "Total returns".
+  // Inside, its stocks as a table, so any column sorts (sorttable.js); biggest fall first until you choose.
+  return `<div class="bkhead" aria-hidden="true"><span>Basket</span><span>Worth</span><span>Invested</span><span>Unrealised</span><span>Booked</span><span>Dividends</span><span>Total P&amp;L</span><span>${escH(DAYW)}</span><span></span></div>`+basketStats(H).map(({g,L,X,S,inv,val,pnl,day,bk,dv,tt,put,totPct,W})=>{const sx=sym=>S[sym]||S[un(sym)]||{};
     const held=L.reduce((a,h)=>{const z=sx(h.s);a.b+=z.realised||0;a.d+=z.dividends||0;return a},{b:0,d:0}),
       gone=Math.round(bk-held.b), goneD=Math.round(dv-held.d);
-    return `<details class="bk"><summary><span class="bk-n"><i class="sw" style="background:${gByName[g]}"></i><span>${escH(g)}<small>${L.length} stocks · ${(val/tot*100).toFixed(0)}% of the portfolio</small></span></span>
+    return `<details class="bk"><summary><span class="bk-n"><i class="sw" style="background:${gByName[g]}"></i><span>${escH(g)}<small>${L.length} stocks · ${(val/tot*100).toFixed(0)}% of total</small></span></span>
       <span class="bk-c"><small>Worth</small>${M(val)}</span><span class="bk-c bk-inv"><small>Invested</small>${M(inv)}</span>
       <span class="bk-c ${cls(pnl)}"><small>Unrealised</small>${M(pnl)}</span><span class="bk-c ${cls(bk)}"><small>Booked</small>${M(bk)}</span>
       <span class="bk-c"><small>Dividends</small>${M(dv)}</span><span class="bk-c ${cls(tt)}" title="Total ÷ money put in (${Mfull(Math.round(put))})"><small>Total</small><span>${M(tt)} <span class="dim">${totPct}</span></span></span>
-      <span class="bk-c ${cls(day)}"><small>${DAYW}</small>${pctOf(day,val-day)}</span></summary>
+      <span class="bk-c ${cls(day)}"><small>${DAYW}</small>${pctOf(day,val-day)}</span>${W.length?`<span class="bk-w">${W.map(w=>`<span class="${w.gap>0?'neg':'pos'}">${escH(wTxt(w))}</span>`).join('')}</span>`:''}</summary>
       <div class="tscroll"><table class="mv" data-sort-key="bk|${escH(g)}"><thead><tr><th>Stock</th><th class="r w">Shares</th><th class="r w">Avg</th><th class="r w">Price</th><th class="r">${DAYW}</th><th class="r">Unrealised</th><th class="r">Return</th><th class="r">Booked</th><th class="r w">Dividends</th><th class="r">Total</th></tr></thead><tbody>${
       L.map(h=>{const z=sx(h.s), b=z.realised||0, d=z.dividends||0, rp=(h.ltp-h.avg)/h.avg*100;
         return `<tr><td class="sym">${SK(h.s)}</td><td class="r w">${Q(h.q)}</td><td class="r w">${PX(h.avg)}</td><td class="r w">${PX(h.ltp)}</td><td class="r ${cls(h.day)}">${sign(h.day)}${Math.abs(h.day).toFixed(1)}%</td><td class="r ${cls(h.pnl)}">${Mfull(h.pnl)}</td><td class="r ${cls(h.pnl)}">${sign(rp)}${Math.abs(rp).toFixed(1)}%</td><td class="r ${b?cls(b):''}">${b?Mfull(b):'—'}</td><td class="r w">${d?Mfull(d):'—'}</td><td class="r ${cls(h.pnl+b+d)}">${Mfull(h.pnl+b+d)}</td></tr>`}).join('')}</tbody>
@@ -723,120 +892,282 @@ function outsideBaskets(B){const k=['UNKNOWN','PRE-BASKET','OUTSIDE BASKETS','AM
 // combined), so the bar's total can be read back to the trades that made it.
 const PX=v=>'₹'+v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 let MDET={};
-function monthSales(rts){if(!rts.length)return '';const by=MDET={};
+// Sales per month and stock (lots of one stock sold in the same month are combined), so a month's total can be read
+// back to the trades that made it. Fills MDET; the P&L page shows one month of it at a time.
+function monthIndex(rts){const by=MDET={};
   rts.forEach(t=>{const m=t.exit.slice(0,7),k=String(t.sym).replace(/-(BE|BZ|BL|IV)$/,''),mm=by[m]||(by[m]={}),o=mm[k]||(mm[k]={s:k,q:0,bv:0,sv:0,pnl:0,last:''});
-    o.q+=t.qty;o.bv+=t.qty*t.buy_px;o.sv+=t.qty*t.sell_px;o.pnl+=t.pnl;if(t.exit>o.last)o.last=t.exit;});
-  return Object.keys(by).sort().reverse().map((m,i)=>{const L=Object.values(by[m]).sort((x,y)=>y.pnl-x.pnl),tot=L.reduce((t,o)=>t+o.pnl,0);
-    return `<details class="bk ms" data-m="${m}"${i?'':' open'}><summary><span class="bk-n"><span>${fmtMonth(m)}<small>${L.length} stock${L.length>1?'s':''} sold</small></span></span><span class="bk-c ${cls(tot)}"><small>Booked</small>${Mfull(tot)}</span></summary>
-      <div class="tscroll"><table class="mv"><thead><tr><th>Stock</th><th class="r w">Shares</th><th class="r w">Bought at</th><th class="r w">Sold at</th><th class="r">Last sold</th><th class="r">Profit</th><th class="r">Return</th></tr></thead><tbody>${
-      L.map(o=>`<tr><td class="sym">${SK(o.s)}</td><td class="r w">${Q(o.q)}</td><td class="r w">${PX(o.bv/o.q)}</td><td class="r w">${PX(o.sv/o.q)}</td><td class="r">${fmtDate(o.last)}</td><td class="r ${cls(o.pnl)}">${Mfull(o.pnl)}</td><td class="r ${cls(o.pnl)}">${pctOf(o.pnl,o.bv)}</td></tr>`).join('')}</tbody></table></div></details>`}).join('')}
-// filtered/sorted flat list
-function flatHoldings(H){let L=H.filter(h=>(fState.grp==='all'||h.grp===fState.grp)&&(!fState.q||h.s.toLowerCase().includes(fState.q.toLowerCase())));
-  L.sort((a,b)=>{let x,y;if(fState.sort==='pnl'){x=a.pnl;y=b.pnl}else if(fState.sort==='day'){x=a.day;y=b.day}else if(fState.sort==='val'){x=a.q*a.ltp;y=b.q*b.ltp}else{return fState.dir*a.s.localeCompare(b.s)}return fState.dir*(x-y)});
-  const mx=Math.max(...H.map(h=>Math.abs(h.pnl)))||1;return L.length?L.map(h=>holdRow(h,mx)).join(''):'<div class="note" style="padding:20px;text-align:center">No positions match.</div>'}
-let CTRL_G=[];
-function controls(){const grps=['all',...groupList(DATA&&DATA.holdings)]; CTRL_G=grps;
-  return `<div class="ctrl"><input id="srch" aria-label="Search holdings by symbol" placeholder="search symbol…" value="${fState.q}">
-   <span class="fsep"></span>${grps.map((g,i)=>`<button class="fbtn ${fState.grp===g?'on':''}" onclick="setF('grp',CTRL_G[${i}])">${g==='all'?'All':escH(g)}</button>`).join('')}
-   <span class="fsep"></span><span class="dim mono" >SORT</span>
-   ${[['pnl','P&L'],['day','Today'],['val','Value'],['sym','A–Z']].map(s=>`<button class="fbtn ${fState.sort===s[0]?'on':''}" onclick="setF('sort','${s[0]}')">${s[1]}${fState.sort===s[0]?(fState.dir<0?' ↓':' ↑'):''}</button>`).join('')}</div>`}
-function setF(k,v){if(k==='sort'&&fState.sort===v){fState.dir*=-1}else if(k==='sort'){fState.sort=v;fState.dir=v==='sym'?1:-1}else{fState[k]=v}renderLive()}
-function renderLive(){const d=DATA;
-  // "0 / 0 of 0 open" is what this used to show after a tradebook upload, which reads as a broken
-  // page rather than a missing input. Say which file is missing and why the one supplied cannot
-  // substitute for it.
-  if(!d.holdings||!d.holdings.length){
-    document.getElementById('live').innerHTML=`<div class="panel fade">
-      <b>No holdings loaded — this tab needs a different file.</b>
-      <p style="margin:9px 0 0;font-size:13.5px;color:var(--tx2)">A tradebook records what you
-      <i>did</i>; this tab shows what you <i>hold</i>. Those are not the same file, and the second
-      cannot be rebuilt from the first.${d.windowed?` Your tradebook also begins mid-history — some
-      sells in it have no matching buy — so anything bought before it starts leaves no trace to
-      reconstruct.`:''}${d.openSyms?` (FIFO does leave ${d.openSyms} symbol${d.openSyms===1?'':'s'}
-      with unmatched buys, but that is a floor on your position, not your position — measured
-      against a real account it recovered only a small fraction of the positions.)`:''}</p>
-      <p style="margin:9px 0 0;font-size:13.5px;color:var(--tx2)">Drop a <b>holdings JSON</b> —
-      the shape in <span class="mono">samples/sample_holdings.json</span> — and this tab fills in.
-      Every other tab is unaffected: realised P&amp;L comes from the tradebook you already loaded.</p>
-      </div>`;
-    return; }
-  const hw=d.holdings.filter(h=>h.pnl>=0).length;
-  document.getElementById('live').innerHTML=`<div class="kpis fade">
-    <div class="kpi ${d.unreal>=0?'g':'r'}"><div class="k">Open P&L</div><div class="v ${cls(d.unreal)}">${M(d.unreal)}</div><div class="s">${pctOf(d.unreal,d.invested)} on cost</div></div>
-    <div class="kpi b"><div class="k">Invested</div><div class="v">${M(d.invested)}</div><div class="s">cost basis</div></div>
-    <div class="kpi b"><div class="k">Market Value</div><div class="v">${M(d.mkt)}</div><div class="s">at last price</div></div>
-    <div class="kpi y"><div class="k">Win / Loss</div><div class="v">${hw}<span style="color:var(--tx3)"> / </span>${d.holdings.length-hw}</div><div class="s">of ${d.holdings.length} open</div></div></div>
-   <h2>Positions — Filter & Sort</h2>${controls()}<div id="flist">${flatHoldings(d.holdings)}</div>`;
-  const s=document.getElementById('srch');if(s)s.oninput=e=>{fState.q=e.target.value;document.getElementById('flist').innerHTML=flatHoldings(DATA.holdings);const ns=document.getElementById('srch');ns.focus();ns.setSelectionRange(ns.value.length,ns.value.length)}}
+    o.q+=t.qty;o.bv+=t.qty*t.buy_px;o.sv+=t.qty*t.sell_px;o.pnl+=t.pnl;if(t.exit>o.last)o.last=t.exit;});}
 function leagueRows(L){const mx=Math.max(...L.map(x=>Math.abs(x.v)))||1;return L.map(x=>{const pos=x.v>=0,pct=Math.abs(x.v)/mx*50;return `<div class="hr" tabindex="0"><div class="hr-s">${x.s}</div><div class="hr-q">${x.n}× trades</div><div class="hr-track"><div class="hr-bar ${ec(x.v)}" style="width:${pct.toFixed(1)}%;${pos?'left:50%':'right:50%'}"></div></div><div class="hr-day"></div><div class="hr-v ${cls(x.v)}">${M(x.v)}</div></div>`}).join('')}
 function rtRows(R){return R.map(t=>`<tr><td class="sym">${SK(t.sym)}</td><td class="dt">${t.entry.slice(5)}<span class="arr">→</span>${t.exit.slice(5)}</td><td class="r">${t.qty}</td><td class="r">${t.buy_px.toFixed(1)}</td><td class="r">${t.sell_px.toFixed(1)}</td><td class="r ${cls(t.pnl)}">${sign(t.ret)}${Math.abs(t.ret).toFixed(1)}%</td><td class="r b ${cls(t.pnl)}">${M(t.pnl)}</td><td class="r dim">${t.hold}d</td></tr>`).join('')}
 const I={tr:'<svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8" stroke-linecap="round"/><path d="M21 7v6h-6" stroke-linecap="round"/></svg>',bar:'<svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="3" y="10" width="4" height="10"/><rect x="10" y="4" width="4" height="16"/><rect x="17" y="13" width="4" height="7"/></svg>',list:'<svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h12" stroke-linecap="round"/></svg>',pie:'<svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 4"/></svg>',tbl:'<svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg>',warn:'<svg fill="none" stroke="#856011" stroke-width="1.7" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9l-8 14A2 2 0 004 21h16a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" stroke-linecap="round"/></svg>'}
-function render(d){DATA=d;document.getElementById('upd').textContent=d.updated;
-  // A holdings-only load has NO round-trips, so best/worst trade are undefined. That used to be
-  // unreachable because every upload was a tradebook; now it is a normal state, and reading .sym off
-  // undefined threw before any tab rendered — one missing file blanked the entire page.
-  const rts=d.roundtrips||[], hasRT=rts.length>0, NOTRADE={sym:'—',pnl:0,ret:0,hold:0};
-  const bw=rts[rts.length-1]||NOTRADE, bl=rts[0]||NOTRADE;
-  // attention rail
-  document.getElementById('rail').innerHTML=d.attention.length?d.attention.map(a=>`<div class="chip ${a.sev}"><span class="cd"></span><b>${escH(a.s)}</b> ${escH(a.msg)}</div>`).join(''):'';
-  // OVERVIEW
-  document.getElementById('overview').innerHTML=`<section class="hero fade">
-    <div class="hk">Combined profit</div>
-    <div class="hv ${cls(d.combined)}">${M(d.combined)}</div>
-    <div class="hs">Everything booked so far, plus what the open positions show today</div>
-    <dl class="hl">
-      <div><dt>Realised</dt><dd class="${cls(d.cum_realized)}">${M(d.cum_realized)}</dd><small>${d.pre_april?`${M(d.inwindow)} in the tradebook window + ${M(d.pre_april)} booked before`:'every sale in the tradebook, FIFO-matched'}</small></div>
-      <div><dt>Unrealised</dt><dd class="${cls(d.unreal)}">${M(d.unreal)}</dd><small>${pctOf(d.unreal,d.invested)} on cost · <span class="${cls(d.day_total)}">${d.day_total>=0?'+':''}${M(d.day_total)}</span> ${DAYW}</small></div>
-      <div><dt>Worth now</dt><dd>${M(d.mkt)}</dd><small>${new Set(d.holdings.map(h=>String(h.s).replace(/-(BE|BZ|BL|IV)$/,''))).size} stocks · ${M(d.invested)} invested</small></div>
-    </dl></section>
-   ${d.holdings.length?`<h2>Your smallcases<small>Open one to see its stocks; click any column to sort. Total % is on the money you put in</small></h2>${groupedHoldings(d.holdings)}`:''}
-   ${topHoldings(d)}
-   ${topRealised(d)}
-   <h2>Cumulative Realised P&L<small>running booked total</small></h2><div class="panel">${chartSlot('ch-cum',{kind:'line',title:'Cumulative realised profit',
-      series:[{name:'Realised so far',color:'#077f47',area:true,step:true,
-        pts:(d.cumcurve||[]).filter(p=>/^\d{4}-\d\d-\d\d$/.test(p.d)).map(p=>({d:p.d,v:p.cum}))}]})}<div class="note">Steps on each day a sale was booked${d.pre_april?`, starting from ${M(d.pre_april)} booked before the window`:''}. Hover for the running total on any day.</div></div>
-   <h2>Allocation<small>one tile per holding (sized by value)</small></h2><div class="panel" id="allocwrap">${allocBar(d.holdings)}</div>
-   <h2>Concentration<small>by Basket</small></h2><div class="panel">${concBar(d.groups)}<div class="note">Length encodes exposure share.${d.groups.length?` Largest block: <b>${d.groups[0].g}</b> at ${(d.groups[0].val/(d.mkt||1)*100).toFixed(0)}% of exposure.`:''}</div></div>
-   ${d._daily&&d._daily.length>1?`<h2>Portfolio vs Nifty 50<small>time-weighted, since ${fmtDate(d._daily[0].d)}</small></h2><div class="panel">
-     <div class="lgd"><span><i style="background:#2B5FC4"></i>Your portfolio</span><span><i style="background:#B7791F"></i>Nifty 50</span></div>
-     ${chartSlot('ch-perf',{kind:'line',title:'Portfolio vs Nifty 50',fmt:pctF,endPad:104,
-       series:[{name:'Your portfolio',label:'You',color:'#2B5FC4',pts:d._daily.map(r=>({d:r.d,v:r.twr}))},
-               {name:'Nifty 50',label:'Nifty',color:'#B7791F',pts:d._daily.map(r=>({d:r.d,v:r.nifty}))}]})}
-     <div class="note">Your whole account, every holding, including trades outside the baskets, so it is not the Tracker's basket return. Daily and cash-flow adjusted: money you add or withdraw is not counted as return. Dividends are not included.</div></div>`:''}
-   <h2>Realised by month<small>Open a month to see each stock sold and the profit booked on it</small></h2><div class="panel">${chartSlot('ch-month',{kind:'bars',title:'Realised profit by month',data:d.monthly||[]})}</div>${monthSales(rts)}
-   ${(d.nrt||d.holdings.length)?`<div class="verdict"><div class="q">“Cumulative realised ${M(d.cum_realized)}${d.holdings.length&&d.groups.length?` — the open book carries ${M(d.unreal)} unrealised, with ${(d.groups[0].val/(d.mkt||1)*100).toFixed(0)}% of exposure in ${d.groups[0].g} (${M(d.groups[0].pnl)} there).`:'.'}”</div><div class="a">— Reading of the Folio · ${d.updated}</div></div>`:''}`;
-  renderLive(); bindAllocTips(); drawCharts();
-  // REALISED
-  document.getElementById('realized').innerHTML=`<div class="kpis fade">
-    <div class="kpi g"><div class="k">Cumulative Realised</div><div class="v ${cls(d.cum_realized)}">${M(d.cum_realized)}</div><div class="s">all booked profit/loss</div></div>
-    <div class="kpi b"><div class="k">In-Window</div><div class="v ${cls(d.inwindow)}">${M(d.inwindow)}</div><div class="s">${d.nrt} round-trips${d.monthly.length?' · '+d.monthly[0].m+(d.monthly.length>1?'→'+d.monthly[d.monthly.length-1].m:''):''}</div></div>
-    <div class="kpi y"><div class="k">Profit Factor</div><div class="v">${d.pf}</div><div class="s">${d.wr}% strike · ${d.nwin}W/${d.nloss}L</div></div>
-    <div class="kpi g"><div class="k">Reward : Risk</div><div class="v">${xOf(d.avg_w,d.avg_l)}</div><div class="s">${M(d.avg_w)} / ${M(d.avg_l)}</div></div></div>
-   <h2>How P&L Nets Out<small>in-window round-trips</small></h2>
+// ════════════════════════════════════════════════════════════════════════
+//  SECTIONS. The Dashboard is one scrolling page, one question per section: Home (how am I doing, does anything
+//  need me), Holdings (what do I own), P&L (what did I book), Dividends (what was I paid). The sidebar is its
+//  table of contents: a click scrolls to that portion, and the highlighted item follows the scroll. The hash is the
+//  address, #page/part/arg, so back, forward and links work. A refresh redraws only the sections on screen; the
+//  others are redrawn when they are scrolled to.
+// ════════════════════════════════════════════════════════════════════════
+const PAGES=['home','holdings','pnl','dividends'], SUB={holdings:['basket','top','mf','nps','us'],pnl:['months','stocks','trades','neversold','winrate']};
+let PERF_RNG='All', PNL_FY='all', PNL_CH='monthly', PNL_M=null, DIV_FY=null, BKQ='', RTQ='', DIVQ='', IMPORT_OPEN=String(location.hash||'')==='#import', ROUTED=false, GOING=0;
+const STALE=new Set(PAGES);
+const PG={home:renderHome,holdings:renderHoldings,pnl:renderPnl,dividends:renderDividends};
+const hasUS=d=>!!(d&&d._us&&d._us.rows&&d._us.rows.length), hasMF=d=>!!(d&&d._mf&&d._mf.funds&&d._mf.funds.length), hasDivs=d=>!!(d&&d._divs&&d._divs.dividends&&d._divs.dividends.length);
+const target=(p,t)=>document.getElementById(t?`sec-${p}-${t}`:'pg-'+p);
+const onScreen=el=>{const r=el.getBoundingClientRect(); return r.bottom>-100&&r.top<innerHeight+100;};
+function parseHash(h=location.hash){const [p,t,a]=String(h||'').replace(/^#/,'').split('/'), page=PAGES.includes(p)?p:'home';
+  return {page, tab:(SUB[page]||[]).includes(t)?t:'', arg:a?decodeURIComponent(a):''};}
+// New data: every section is stale. The first time all of them are drawn; after that only the ones on screen.
+// A visitor whose file has no dividends or US account never sees those items: an empty destination is worse than none.
+function render(d){const first=!ROUTED; DATA=d; document.getElementById('upd').textContent=d.updated; fillSearch(d);
+  target('dividends').hidden=!hasDivs(d);
+  document.querySelectorAll('[data-tab="dividends"]').forEach(a=>{a.hidden=!hasDivs(d);});
+  document.querySelectorAll('[data-sub="holdings/us"]').forEach(a=>{a.hidden=!hasUS(d);});
+  document.querySelectorAll('[data-sub="holdings/mf"]').forEach(a=>{a.hidden=!hasMF(d);});
+  document.querySelectorAll('[data-sub="holdings/nps"]').forEach(a=>{a.hidden=!d._nps;});
+  PAGES.forEach(p=>STALE.add(p)); flush(first);
+  if(first){ROUTED=true; if(String(location.hash||'').length>1) route(parseHash(),true,true);}
+  spy();}
+// Redraw the stale sections (all of them, or only those on screen). Rows that were open stay open, and a refresh
+// must not take the cursor out of a filter box someone is typing in.
+function flush(all){const todo=PAGES.filter(p=>STALE.has(p)&&!target(p).hidden&&(all||onScreen(target(p)))); if(!todo.length||!DATA) return;
+  const a=document.activeElement, id=a&&a.tagName==='INPUT'&&a.id, pos=id?a.selectionStart:0;
+  keepOpen(document.querySelector('.wrap'),()=>{todo.forEach(p=>{STALE.delete(p); PG[p](DATA);}); drawCharts();});
+  if(id){const n=document.getElementById(id); if(n&&n!==document.activeElement){n.focus({preventScroll:true}); try{n.setSelectionRange(pos,pos);}catch(_){}}}}
+const repaint=p=>{STALE.add(p); flush();};
+const bkKey=d=>d.dataset.m||((d.querySelector('summary .bk-n span')||{}).firstChild||{}).textContent||'';
+// Which portion is at the top of the screen: mark it in the sidebar and the bottom bar, and keep the address in step.
+function spy(){let cur='home', sub='';
+  PAGES.forEach(p=>{const e=target(p); if(e.hidden||e.getBoundingClientRect().top>140) return; cur=p; sub='';
+    (SUB[p]||[]).forEach(t=>{const x=target(p,t); if(x&&x.getBoundingClientRect().top<=140) sub=t;});});
+  document.querySelectorAll('[data-tab]').forEach(a=>{a.dataset.tab===cur?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');});
+  document.querySelectorAll('.side [data-sub]').forEach(a=>{a.dataset.sub===cur+'/'+sub?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current');});
+  const now=parseHash(), h='#'+cur+(sub?'/'+sub:'');   // inside the same section with no part at the top, the address stays as it is
+  if(Date.now()>GOING&&(now.page!==cur||(sub&&now.tab!==sub))) history.replaceState(null,'',h);}
+// Scroll to a portion. Everything above it is drawn first, so its place on the page is final before the scroll.
+function goTo(R,instant){flush(true);
+  let el=target(R.page,R.tab)||target(R.page); if(!el||el.hidden){R={page:'home'}; el=target('home');}
+  if(R.tab==='basket'&&R.arg){const b=[...document.querySelectorAll('#pg-holdings details.bk')].find(x=>bkKey(x)===R.arg); if(b){b.open=true; el=b;}}
+  const behavior=instant||matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+  GOING=Date.now()+1500;                       // spy() leaves the address alone while the scroll passes other sections
+  R.page==='home'&&!R.tab?scrollTo({top:0,behavior}):el.scrollIntoView({behavior,block:'start'});}
+// A month in the address (#pnl/months/2026-03) selects that month; it scrolls only when asked to.
+function route(R,scroll,instant){ if(!DATA) return;
+  if(R.page==='pnl'&&/^\d{4}-\d\d$/.test(R.arg)){PNL_M=R.arg; STALE.add('pnl'); flush(true); if(!scroll) return;}
+  goTo(R,instant);}
+addEventListener('hashchange',()=>{const R=parseHash(); route(R,!(R.page==='pnl'&&R.arg));});
+let SPYQ=false;
+addEventListener('scroll',()=>{ if(SPYQ) return; SPYQ=true; requestAnimationFrame(()=>{SPYQ=false; flush(); spy();}); },{passive:true});
+const cell=(k,v,sm,c='')=>`<div><dt>${k}</dt><dd class="${c}">${v}</dd><small>${sm||''}</small></div>`;
+const dayLabel=()=>DAYW==='today'?'Today':DAYW==='last session'?'Last session':'Day move';
+const sgM=v=>sign(v)+M(Math.abs(v));
+// Indian financial year (April to March) of a date, for P&L and dividends
+const fyOf=d=>{const y=+d.slice(0,4); return +d.slice(5,7)>=4?y:y-1;}, fyName=y=>`FY ${y}-${String(y+1).slice(2)}`,
+  fyNow=()=>fyOf(new Date(Date.now()+5.5*36e5).toISOString().slice(0,10));
+const fyChips=(years,cur,attr,labels)=>`<div class="rng fy" role="group" aria-label="Financial year">${[['all','All'],...years.map(y=>[String(y),fyName(y)])].map(([v,l])=>
+  `<button type="button" ${attr}="${v}" aria-pressed="${String(cur)===v}">${l}${labels&&labels[v]!=null?` · ${labels[v]}`:''}</button>`).join('')}</div>`;
+// Every account's totals, computed once so Home and the Holdings summaries cannot disagree.
+// Total P&L = unrealised + booked + dividends (Indian stocks) + worth minus rupees paid (US stocks)
+// + worth minus amount invested (mutual funds whose cost is known) + the pension account's gain.
+function accounts(d){const dv=Object.values(d._baskets||{}).reduce((a,b)=>a+(b.dividends||0),0), R=(d._us&&d._us.rows)||[], fx=d._us?d._us.fx:0;
+  const ind={worth:d.mkt||0,inv:d.invested||0,day:d.day_total||0,unreal:d.unreal||0,booked:d.cum_realized||0,divs:dv};
+  const us={n:R.length,worth:R.reduce((a,r)=>a+(r.inr_value||0),0),inv:R.reduce((a,r)=>a+(r.inr_cost||0),0),
+    day:R.reduce((a,r)=>a+(r.prev&&r.price!=null?r.shares*(r.price-r.prev)*fx:0),0)};
+  us.pnl=us.worth-us.inv;
+  const F=(d._mf&&d._mf.funds)||[], C=F.filter(f=>f.invested!=null),   // a demat-held fund has no known cost: worth yes, profit no
+    mf={n:F.length,worth:F.reduce((a,f)=>a+f.value,0),inv:C.reduce((a,f)=>a+f.invested,0),pnl:C.reduce((a,f)=>a+f.value-f.invested,0)};
+  const N=d._nps, nps={n:N?1:0,worth:N?N.value:0,pnl:N?N.gain:0};
+  return {ind,us,mf,nps,worth:ind.worth+us.worth+mf.worth+nps.worth,day:ind.day+us.day,total:ind.unreal+ind.booked+ind.divs+us.pnl+mf.pnl+nps.pnl};}
+// What is waiting on you: rebalances not placed, dividends unclaimed or not seen in the bank, then declined rebalances.
+function needsYou(d,BS){const out=[], V=d._divs||{}, to=b=>'#holdings/basket/'+encodeURIComponent(b.g);
+  BS.forEach(b=>b.W.filter(w=>w.kind!=='declined').forEach(w=>out.push({t:`${b.g}. ${wTxt(w)}`,href:to(b)})));
+  (V.unclaimed||[]).forEach(u=>out.push({t:`${u.s}. ${Mfull(u.total)} of dividends unclaimed: sent as a draft, never encashed`,href:'#dividends'}));
+  const nb=(V.notices||[]).filter(n=>n.status==='not in bank');
+  if(nb.length) out.push({t:`${nb.length} dividend notice${nb.length>1?'s':''} not seen in the bank (${Mfull(nb.reduce((a,n)=>a+n.net,0))})`,href:'#dividends'});
+  BS.forEach(b=>b.W.filter(w=>w.kind==='declined').forEach(w=>out.push({t:`${b.g}. ${wTxt(w)}`,href:to(b)})));
+  return out;}
+
+// The day's movers among the stocks held, biggest first each way. A stock in two baskets is one mover.
+function dayMovers(H){const by={};
+  H.forEach(h=>{const k=SKEY(h.s),o=by[k]||(by[k]={s:k,day:h.day,dp:0,val:0}); o.dp+=h.dpnl||0; o.val+=h.q*h.ltp;});
+  const mv=Object.values(by).filter(o=>typeof o.day==='number'&&Math.abs(o.day)>=0.05).sort((a,b)=>b.day-a.day);
+  return {up:mv.filter(o=>o.day>0), dn:mv.filter(o=>o.day<0).reverse()};}
+function topMovers(d){const {up,dn}=dayMovers(d.holdings||[]); if(!up.length&&!dn.length) return '';
+  const tbl=(title,L)=>`<div class="mvcol"><h3 class="mvh">${title}</h3><table class="mv"><thead><tr><th>Stock</th><th class="r">Move</th><th class="r">In rupees</th><th class="r w">Worth</th></tr></thead><tbody>${
+    L.slice(0,10).map(o=>`<tr><td class="sym">${SK(o.s)}</td><td class="r ${cls(o.day)}">${sign(o.day)}${Math.abs(o.day).toFixed(1)}%</td><td class="r ${cls(o.dp)}">${Mfull(o.dp)}</td><td class="r w">${Mfull(o.val)}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<h2>Top movers<small>${escH(DAYW)}, per stock, all baskets merged</small></h2><div class="panel"><div class="mvgrid">${tbl('Top 10 up',up)}${tbl('Top 10 down',dn)}</div></div>`;}
+
+// HOME: the daily glance. Worth and today's move, each basket, the biggest movers, what needs you; history below.
+function renderHome(d){const el=document.getElementById('pg-home'), H=d.holdings||[], A=accounts(d);
+  if(!H.length&&!(d.roundtrips||[]).length&&!A.us.n){el.innerHTML='<h1>Your portfolio</h1><div class="note" style="margin-top:16px">Nothing is loaded yet. Drop a tradebook or a holdings file above and this page fills in.</div>';return;}
+  const BS=basketStats(H), {up:U,dn:D}=dayMovers(H), up=U.slice(0,3), dn=D.slice(0,3),
+    mrow=o=>`<tr><td class="sym">${SK(o.s)}</td><td class="r ${cls(o.day)}">${sign(o.day)}${Math.abs(o.day).toFixed(1)}%</td></tr>`;
+  const needs=needsYou(d,BS), dl=dayLabel(), base=A.worth-A.day;
+  el.innerHTML=`<h1 class="sr">Home</h1>
+  <dl class="hl nw">
+    <div><dt>Worth</dt><dd class="nwv">${M(A.worth)}</dd><small>${H.length?`<a href="#holdings/basket">Indian stocks ${M(A.ind.worth)}</a>`:''}${A.mf.n?` · <a href="#holdings/mf">Mutual funds ${M(A.mf.worth)}</a>`:''}${A.nps.n?` · <a href="#holdings/nps">NPS ${M(A.nps.worth)}</a>`:''}${A.us.n?` · <a href="#holdings/us">US stocks ${M(A.us.worth)}</a>`:''}</small></div>
+    <div><dt>${dl}</dt><dd class="${cls(A.day)}">${sgM(A.day)} <span class="pc">${base>0?pctOf(A.day,base):''}</span></dd><small>${A.us.n?`Indian stocks ${sgM(A.ind.day)} · US stocks ${sgM(A.us.day)} in their last session`:'across every holding'}</small></div>
+    <div><dt>Total P&amp;L</dt><dd class="${cls(A.total)}">${sgM(A.total)}</dd><small>Unrealised ${M(A.ind.unreal)} · Booked ${M(A.ind.booked)}${A.ind.divs?` · Dividends ${M(A.ind.divs)}`:''}${A.mf.n?` · Mutual funds ${M(A.mf.pnl)}`:''}${A.nps.n?` · NPS ${M(A.nps.pnl)}`:''}${A.us.n?` · US stocks ${M(A.us.pnl)}`:''}</small></div>
+  </dl>
+  <div class="hgrid"><div>
+    ${BS.length?`<h2>Baskets</h2>
+    <table class="mv" data-sort-key="home-bk"><thead><tr><th>Basket</th><th class="r w">Worth</th><th class="r">${dl}</th><th class="r">Total P&amp;L</th></tr></thead><tbody>${BS.map(b=>`<tr>
+      <td class="sym"><a href="#holdings/basket/${encodeURIComponent(b.g)}">${escH(b.g)}</a>${b.W.some(w=>w.kind!=='declined')?'<span class="flag">rebalance pending</span>':''}</td>
+      <td class="r w">${M(b.val)}</td><td class="r ${cls(b.day)}">${pctOf(b.day,b.val-b.day)}</td>
+      <td class="r ${cls(b.tt)}">${M(b.tt)} <span class="dim">${b.totPct}</span></td></tr>`).join('')}</tbody></table>`:''}
+  </div><div>
+    ${up.length||dn.length?`<h2>Movers<small>${escH(DAYW)}</small></h2>
+    <div class="mv2"><table class="mv" data-nosort><tbody>${up.map(mrow).join('')}</tbody></table><table class="mv" data-nosort><tbody>${dn.map(mrow).join('')}</tbody></table></div>
+    <p class="more"><a href="#holdings/top">Top 10 movers</a></p>`:''}
+    ${needs.length?`<h2>Needs you<small>${needs.length} open</small></h2><ul class="needs">${needs.slice(0,5).map(n=>`<li><a href="${n.href}">${escH(n.t)}</a></li>`).join('')}${needs.length>5?`<li class="dim">and ${needs.length-5} more</li>`:''}</ul>`:''}
+  </div></div>
+  ${perfBlock(d)}`;}
+// You against the market. A range shorter than All rebases every line to 0 at its first day, so the lines compare
+// that stretch alone; the values are cumulative %, so rebasing compounds: (1 + later) / (1 + first) - 1.
+function perfBlock(d){ if(!d._daily||d._daily.length<2) return '';
+  const days={'1M':31,'6M':183,'1Y':366}[PERF_RNG], cut=days?new Date(Date.now()-days*864e5).toISOString().slice(0,10):'';
+  let rows=d._daily.filter(r=>r.d>=cut); if(rows.length<2) rows=d._daily;
+  const series=BENCH.map(x=>{const R=rows.filter(r=>r[x.k]!=null), b=R.length?R[0][x.k]:0;
+    return {name:x.name,label:x.label,color:x.color,dash:x.dash,pts:R.map(r=>({d:r.d,v:cut?((1+r[x.k]/100)/(1+b/100)-1)*100:r[x.k]}))};});
+  return `<h2>You against the market<small>time-weighted, since ${fmtDate(rows[0].d)}; switch an index on or off, drag across the chart to compare two days</small></h2><div class="panel">
+    <div class="rng" role="group" aria-label="Chart range" style="margin-top:0">${['1M','6M','1Y','All'].map(r=>`<button type="button" data-prng="${r}" aria-pressed="${r===PERF_RNG}">${r}</button>`).join('')}</div>
+    <div class="lgd" style="margin-top:12px">${BENCH.filter(x=>d._daily.some(r=>r[x.k]!=null)).map(x=>`<button type="button" class="lgb" data-bench="${escH(x.name)}" aria-pressed="${!PERF_OFF.has(x.name)}">${x.dash?`<svg width="16" height="4" aria-hidden="true"><line x1="0" y1="2" x2="16" y2="2" stroke="${x.color}" stroke-width="3" stroke-dasharray="5 3"/></svg>`:`<i style="background:${x.color}"></i>`}${escH(x.name)}</button>`).join('')}</div>
+    ${chartSlot('ch-perf',{kind:'line',title:'Your portfolio against market indices',fmt:pctF,endPad:118,h:300,measure:'ret',off:PERF_OFF,series})}
+    <div class="note">Your whole account, every holding, including trades outside the baskets. Daily and cash-flow adjusted: money you add or withdraw is not counted as return. Dividends are not included, and the index lines are price indices without dividends too, so the comparison is like for like.</div></div>`;}
+
+// HOLDINGS: what you own. One summary line, then the table; analysis folded away under it.
+function renderHoldings(d){const el=document.getElementById('pg-holdings'), A=accounts(d), H=d.holdings||[], tot=A.ind.unreal+A.ind.booked+A.ind.divs;
+  const head=`<h1>Holdings</h1><dl class="hl mk">
+    ${cell('Invested',M(A.ind.inv),'cost of what you hold')}
+    ${cell('Worth',M(A.ind.worth),'at the last price')}
+    ${cell(dayLabel(),sgM(A.ind.day),A.ind.worth-A.ind.day>0?pctOf(A.ind.day,A.ind.worth-A.ind.day):'',cls(A.ind.day))}
+    ${cell('Total P&amp;L',sgM(tot),`unrealised ${M(A.ind.unreal)} · booked ${M(A.ind.booked)}${A.ind.divs?` · dividends ${M(A.ind.divs)}`:''}`,cls(tot))}</dl>`;
+  const body=!H.length?'<div class="note" id="sec-holdings-basket" style="margin-top:24px">No holdings are loaded. A tradebook says what you did; a holdings file says what you own. Import one from More.</div>'
+    :`<div id="sec-holdings-basket"><div class="bktools"><input id="bkfilter" class="qin" type="search" placeholder="Filter stocks" aria-label="Filter stocks in the baskets" value="${escH(BKQ)}">
+       <button type="button" class="fbtn" data-bkall="1">Expand all</button><button type="button" class="fbtn" data-bkall="0">Collapse all</button></div>${groupedHoldings(H)}</div>
+    <details class="bk ms ana"><summary><span class="bk-n"><span>Analysis<small>allocation and concentration</small></span></span></summary>
+    <h2>Allocation<small>one tile per holding, sized by worth</small></h2><div class="panel" id="allocwrap">${allocBar(H)}</div>
+    <h2>Concentration<small>by basket</small></h2><div class="panel">${concBar(d.groups)}<div class="note">Length shows each basket's share.${d.groups.length?` Largest: <b>${escH(d.groups[0].g)}</b> at ${(d.groups[0].val/(d.mkt||1)*100).toFixed(0)}%.`:''}</div></div>
+    </details>
+    <div id="sec-holdings-top">${topMovers(d)}${topHoldings(d)}</div>`;
+  el.innerHTML=head+body+(hasMF(d)?`<div id="sec-holdings-mf">${mutualFunds(d)}</div>`:'')+(d._nps?`<div id="sec-holdings-nps">${pension(d)}</div>`:'')+(hasUS(d)?`<div id="sec-holdings-us">${usStocks(d)}</div>`:'');
+  bindAllocTips(); if(BKQ) applyBkFilter();}
+function applyBkFilter(){const q=BKQ.trim().toLowerCase();
+  document.querySelectorAll('#pg-holdings details.bk:not(.ana)').forEach(b=>{let n=0;
+    b.querySelectorAll('tbody tr').forEach(tr=>{const hit=!q||(tr.querySelector('.sym')||tr).textContent.toLowerCase().includes(q); tr.hidden=!hit; if(hit)n++;});
+    b.hidden=!!q&&!n; if(q&&n) b.open=true;});}
+const filterRows=(sel,q)=>{q=q.trim().toLowerCase(); document.querySelectorAll(sel+' tbody tr').forEach(tr=>{tr.hidden=!!q&&!(tr.querySelector('.sym')||tr).textContent.toLowerCase().includes(q);});};
+
+// P&L: what you booked. Financial-year chips scope the Months, By stock and Trades views.
+function renderPnl(d){const el=document.getElementById('pg-pnl'), all=d.roundtrips||[];
+  if(!all.length){el.innerHTML='<h1>P&amp;L</h1><div class="note" style="margin-top:16px">No closed trades in this data. Booked profit needs a tradebook: import one from More.</div>';return;}
+  const years=[...new Set(all.map(r=>fyOf(r.exit)))].sort((a,b)=>b-a);
+  const rts=PNL_FY==='all'?all:all.filter(r=>fyOf(r.exit)===+PNL_FY), fyP=all.filter(r=>fyOf(r.exit)===fyNow()).reduce((a,r)=>a+r.pnl,0);
+  const part=(id,title,sub,html)=>`<div id="sec-pnl-${id}" class="part"><h2 class="ph">${title}<small>${sub}</small></h2>${html}</div>`;
+  const fy=PNL_FY==='all'?'every year':fyName(+PNL_FY);
+  el.innerHTML=`<h1>P&amp;L</h1><dl class="hl mk">
+    ${cell('Booked, all time',sgM(d.cum_realized),'every sale, matched to its oldest shares',cls(d.cum_realized))}
+    ${cell(fyName(fyNow()),sgM(fyP),'booked this financial year',cls(fyP))}
+    ${cell('Win rate',d.wr+'%',`${d.nwin} sales won, ${d.nloss} lost`)}
+    ${cell('Profit factor',d.pf,'profit on winners ÷ loss on losers')}</dl>${fyChips(years,PNL_FY,'data-pfy')}`
+    +part('months','Months',fy,pnlMonths(d,rts))+part('stocks','By stock',fy,pnlStocks(d,rts))+part('trades','Trades',fy,pnlTrades(rts))
+    +part('neversold','Never sold','what the shares you sold would be worth today','<div id="neversold"></div>')+part('winrate','Win rate','every year',pnlStory(d));
+  renderNeverSold(d);
+  if(RTQ) filterRows('#lt',RTQ);}
+// One chart (monthly bars, or the running total), and under it the sales of ONE month: the latest, or the bar you click.
+function pnlMonths(d,rts){monthIndex(rts); const ms=Object.keys(MDET).sort();
+  if(!ms.length) return '<div class="note" style="margin-top:24px">Nothing was sold in this financial year.</div>';
+  if(!PNL_M||!MDET[PNL_M]) PNL_M=ms[ms.length-1];
+  const i=ms.indexOf(PNL_M), L=Object.values(MDET[PNL_M]).sort((x,y)=>y.pnl-x.pnl), tot=L.reduce((a,o)=>a+o.pnl,0);
+  const bym={}; rts.forEach(r=>{const m=r.exit.slice(0,7); bym[m]=(bym[m]||0)+r.pnl;});
+  let run=0; const cum=PNL_FY==='all'?(d.cumcurve||[]).filter(p=>/^\d{4}-\d\d-\d\d$/.test(p.d)).map(p=>({d:p.d,v:p.cum}))
+    :[...rts].sort((a,b)=>a.exit<b.exit?-1:1).map(r=>({d:r.exit,v:run+=r.pnl}));
+  const chart=PNL_CH==='monthly'?chartSlot('ch-month',{kind:'bars',title:'Booked profit by month',data:Object.keys(bym).sort().map(m=>({m,v:bym[m]}))})
+    :chartSlot('ch-cum',{kind:'line',title:'Booked profit, running total',series:[{name:'Booked so far',color:'#077f47',area:true,step:true,pts:cum}]});
+  const arrow=(m,lab,p)=>`<button type="button" class="fbtn sq" data-pm="${escH(m||'')}"${m?'':' disabled'} aria-label="${lab}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="${p}" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>`;
+  return `<div class="rng" role="group" aria-label="Chart" style="margin-top:20px">${[['monthly','Monthly'],['cumulative','Running total']].map(([v,l])=>`<button type="button" data-pch="${v}" aria-pressed="${PNL_CH===v}">${l}</button>`).join('')}</div>
+    <div class="panel" style="margin-top:12px">${chart}</div>
+    <div class="mhead">${arrow(ms[i-1],'Earlier month','M15 6l-6 6 6 6')}<h2>${escH(fmtMonth(PNL_M))}<small>${L.length} stock${L.length>1?'s':''} sold · booked <b class="${cls(tot)}">${Mfull(tot)}</b>${PNL_CH==='monthly'?' · click a bar for another month':''}</small></h2>${arrow(ms[i+1],'Later month','M9 6l6 6-6 6')}</div>
+    <div class="tscroll"><table class="mv" data-sort-key="pnl-month"><thead><tr><th>Stock</th><th class="r w">Shares</th><th class="r w">Bought at</th><th class="r w">Sold at</th><th class="r">Last sold</th><th class="r">Profit</th><th class="r">Return</th></tr></thead><tbody>${
+    L.map(o=>`<tr><td class="sym">${SK(o.s)}</td><td class="r w">${Q(o.q)}</td><td class="r w">${PX(o.bv/o.q)}</td><td class="r w">${PX(o.sv/o.q)}</td><td class="r">${fmtDate(o.last)}</td><td class="r ${cls(o.pnl)}">${Mfull(o.pnl)}</td><td class="r ${cls(o.pnl)}">${pctOf(o.pnl,o.bv)}</td></tr>`).join('')}</tbody></table></div>`;}
+function pnlStocks(d,rts){const by={}; rts.forEach(r=>{const k=SKEY(r.sym),o=by[k]||(by[k]={s:k,v:0,n:0}); o.v+=r.pnl; o.n++;});
+  return topRealised({...d,roundtrips:rts})+`<details class="bk ms"><summary><span class="bk-n"><span>Every stock<small>${Object.keys(by).length} stocks, net booked profit on each</small></span></span></summary>${leagueRows(Object.values(by).sort((a,b)=>b.v-a.v))}</details>`;}
+function pnlTrades(rts){const w=rts.filter(r=>r.pnl>0), l=rts.filter(r=>r.pnl<0), gw=w.reduce((a,r)=>a+r.pnl,0), gl=l.reduce((a,r)=>a+r.pnl,0), net=gw+gl;
+  const byP=[...rts].sort((a,b)=>a.pnl-b.pnl), bw=byP[byP.length-1], bl=byP[0];
+  if(!rts.length) return '<div class="note" style="margin-top:24px">Nothing was sold in this financial year.</div>';
+  return `<h2>How it nets out<small>profit on the sales that won, minus loss on the sales that lost</small></h2>
    <div class="pnlbd">
-     <div class="cell"><div class="lbl">Gross Profit</div><div class="num pos">${M(d.gross_win)}</div><div class="sub">${d.nwin} winning trades</div></div>
+     <div class="cell"><div class="lbl">Profit on winners</div><div class="num pos">${M(gw)}</div><div class="sub">${w.length} sales</div></div>
      <div class="op">−</div>
-     <div class="cell"><div class="lbl">Gross Loss</div><div class="num neg">${M(Math.abs(d.gross_loss))}</div><div class="sub">${d.nloss} losing trades</div></div>
+     <div class="cell"><div class="lbl">Loss on losers</div><div class="num neg">${M(Math.abs(gl))}</div><div class="sub">${l.length} sales</div></div>
      <div class="op">=</div>
-     <div class="cell net"><div class="lbl">Net P&L</div><div class="num ${cls(d.inwindow)}">${M(d.inwindow)}</div><div class="sub">in-window realised</div></div>
+     <div class="cell net"><div class="lbl">Booked</div><div class="num ${cls(net)}">${M(net)}</div><div class="sub">${rts.length} sales</div></div>
    </div>
-   <div class="note" style="margin-top:10px"><b>P&L is the NET figure</b> — gross profit minus gross loss. In-window: ${M(d.gross_win)} of wins (${d.nwin} trades) minus ${M(Math.abs(d.gross_loss))} of losses (${d.nloss} trades) = <b class="${cls(d.inwindow)}">${M(d.inwindow)} net</b>. On top sits <b>pre-April booked ${M(d.pre_april)}</b> (positions bought before this window, so excluded from the in-window math) → <b>cumulative ${M(d.cum_realized)}</b>.</div>
-   <h2>In-Window Net by Counter</h2>${leagueRows(d.rtsym)}
-   <h2>Round-Trip Ledger<small>${d.nrt} closed</small></h2><div class="scroll"><table id="lt"><thead><tr><th>Counter</th><th>Held</th><th class="r">Qty</th><th class="r">Buy</th><th class="r">Sell</th><th class="r">Return</th><th class="r">P&L</th><th class="r">Days</th></tr></thead><tbody>${rtRows(d.roundtrips)}</tbody></table></div>
-   ${hasRT?`<div class="big"><div class="bigc"><div class="t"><svg width="13" height="13" fill="none" stroke="#077f47" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" stroke-linecap="round"/></svg>Finest Trade</div><div class="n pos">${bw.sym} · ${M(bw.pnl)}</div><div class="d">${sign(bw.ret)}${Math.abs(bw.ret).toFixed(1)}% in ${bw.hold}d</div></div>
-   <div class="bigc"><div class="t"><svg width="13" height="13" fill="none" stroke="#c2352d" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7" stroke-linecap="round"/></svg>Heaviest Trade</div><div class="n neg">${bl.sym} · ${M(bl.pnl)}</div><div class="d">${bl.ret.toFixed(1)}% in ${bl.hold}d</div></div></div>`
-   :`<div class="note">No closed round-trips in this data. Realised P&amp;L needs a <b>tradebook</b> —
-      drop one above and this tab fills in.</div>`}`;
-  // STORY — the whole piece is an argument about round-trips, so with none there is nothing to say.
-  const wo=d.inwindow-bw.pnl;
-  // The window label was hard-coded to one quarter; derive it from the months actually present.
-  const win=d.monthly.length?d.monthly[0].m+(d.monthly.length>1?' – '+d.monthly[d.monthly.length-1].m:''):'in-window';
-  document.getElementById('story').innerHTML=!hasRT
-   ?`<div class="panel fade"><b>Nothing to narrate yet.</b><p style="margin:9px 0 0;font-size:13.5px;
-      color:var(--tx2)">This page is an argument about closed trades — strike rate, average winner
-      against average loser. Drop a <b>tradebook</b> above and it writes itself.</p></div>`
-   :`<div class="info-card fade"><div class="il"><div class="ik"><span>The Ledger</span><span>${win}</span></div><div class="ih">The Asymmetry<em>Paradox</em></div><p class="ilede">This book wins <b>${d.wr}%</b> of its round-trips${d.wr?` — about one in ${Math.round(100/d.wr)}`:''} — and finishes <b>${d.inwindow>=0?'net positive':'net negative'}</b> in-window. ${Math.abs(d.avg_w)>Math.abs(d.avg_l)?`The winners run larger than the losers: <b>asymmetry, not accuracy</b>.`:`The winners run <b>smaller</b> than the losers — here accuracy is doing the work, not asymmetry.`}</p><div class="ibn"><div class="f ${cls(d.cum_realized)}">${M(d.cum_realized)}</div><div class="c">cumulative realised</div></div></div><div class="ir"><div class="irk">Anatomy of an Edge (in-window)</div><div class="ist"><div class="l">Strike Rate<small>trades won</small></div><div class="v">${d.wr}%</div></div><div class="ist"><div class="l">Average Winner<small>when right</small></div><div class="v pos">${M(d.avg_w)}</div></div><div class="ist"><div class="l">Average Loser<small>when wrong</small></div><div class="v neg">${M(d.avg_l)}</div></div><div class="ist"><div class="l">Reward : Risk</div><div class="v">${xOf(d.avg_w,d.avg_l)}</div></div><div class="iq">“Remove the single best trade of ${M(bw.pnl)}, and the in-window book ${wo<0?'bleeds to':'settles at'} ${M(wo)}. The edge is asymmetry — not being right.”</div></div></div>`;
-}
+   <h2>Every closed trade<small>${rts.length} sales, newest first; click a column to sort</small></h2>
+   <input id="rtq" class="qin" type="search" placeholder="Filter by stock" aria-label="Filter trades by stock" value="${escH(RTQ)}" style="margin-bottom:12px">
+   <div class="scroll"><table id="lt" data-sort-key="pnl-trades"><thead><tr><th>Stock</th><th>Held</th><th class="r">Shares</th><th class="r">Bought</th><th class="r">Sold</th><th class="r">Return</th><th class="r">Profit</th><th class="r">Days</th></tr></thead><tbody>${rtRows([...rts].sort((a,b)=>a.exit<b.exit?1:-1))}</tbody></table></div>
+   <div class="big"><div class="bigc"><div class="t">Best sale</div><div class="n pos">${escH(bw.sym)} · ${M(bw.pnl)}</div><div class="d">${sign(bw.ret)}${Math.abs(bw.ret).toFixed(1)}% in ${bw.hold} days</div></div>
+   <div class="bigc"><div class="t">Worst sale</div><div class="n neg">${escH(bl.sym)} · ${M(bl.pnl)}</div><div class="d">${sign(bl.ret)}${Math.abs(bl.ret).toFixed(1)}% in ${bl.hold} days</div></div></div>`;}
+// Why a good win rate can still lose money: the size of the wins against the size of the losses.
+function pnlStory(d){const rts=d.roundtrips||[], bw=rts[rts.length-1], wo=d.inwindow-bw.pnl;
+  const win=d.monthly.length?d.monthly[0].m+(d.monthly.length>1?' – '+d.monthly[d.monthly.length-1].m:''):'';
+  return `<div class="info-card fade" style="margin-top:24px"><div class="il"><div class="ik"><span>Every sale</span><span>${escH(win)}</span></div><div class="ih">Win rate against<em>win size</em></div><p class="ilede">You win <b>${d.wr}%</b> of your sales${d.wr?`, about one in ${Math.round(100/d.wr)},`:''} and finish <b>${d.inwindow>=0?'ahead':'behind'}</b>. ${Math.abs(d.avg_w)>Math.abs(d.avg_l)?`Your winners are larger than your losers: <b>size, not accuracy</b>, is doing the work.`:`Your winners are <b>smaller</b> than your losers, so accuracy is doing the work, not size.`}</p><div class="ibn"><div class="f ${cls(d.cum_realized)}">${M(d.cum_realized)}</div><div class="c">booked, all time</div></div></div><div class="ir"><div class="irk">The numbers behind it</div><div class="ist"><div class="l">Win rate<small>sales that made money</small></div><div class="v">${d.wr}%</div></div><div class="ist"><div class="l">Average winner<small>when right</small></div><div class="v pos">${M(d.avg_w)}</div></div><div class="ist"><div class="l">Average loser<small>when wrong</small></div><div class="v neg">${M(d.avg_l)}</div></div><div class="ist"><div class="l">Winner ÷ loser</div><div class="v">${xOf(d.avg_w,d.avg_l)}</div></div><div class="iq">Without your single best sale of ${M(bw.pnl)}, the total would be ${M(wo)}.</div></div></div>`;}
+
+// DIVIDENDS: what companies paid you. Bank credits are the money; company notices add the shares, the rate and the
+// payments the bank data cannot show. A notice the bank does not confirm is listed, never added to a total.
+function renderDividends(d){const el=document.getElementById('pg-dividends'), V=d._divs;
+  if(!hasDivs(d)){el.innerHTML='<h1>Dividends</h1><div class="note" style="margin-top:16px">No dividend data in this file.</div>';return;}
+  const rows=V.dividends, nb=(V.notices||[]).filter(n=>n.status==='not in bank'), un=V.unclaimed||[];
+  const years=[...new Set(rows.map(r=>fyOf(r.date)))].sort((a,b)=>b-a); if(DIV_FY===null) DIV_FY=String(years.includes(fyNow())?fyNow():years[0]);
+  const sumY={}; rows.forEach(r=>{const y=fyOf(r.date); sumY[y]=(sumY[y]||0)+r.amount;});
+  const tot=rows.reduce((a,r)=>a+r.amount,0), unT=un.reduce((a,u)=>a+u.total,0), nbT=nb.reduce((a,n)=>a+n.net,0);
+  const labels={all:M(tot)}; years.forEach(y=>labels[y]=M(sumY[y]));
+  const nameOf={}; basketStats(d.holdings||[]).forEach(b=>{if(b.tag)nameOf[b.tag]=b.g;});
+  const note={}; (V.notices||[]).forEach(n=>{note[n.s+'|'+(n.paid||n.record)]=n;});
+  const inFY=x=>DIV_FY==='all'||fyOf(x)===+DIV_FY;
+  const list=[...rows.filter(r=>inFY(r.date)).map(r=>{const n=r.notice||note[r.s+'|'+r.date]||{};
+      return {date:r.date,s:r.s,sh:n.shares,dps:n.dps,amt:r.amount,bk:Object.keys(r.baskets||{}).map(t=>nameOf[t]||(t==='OUTSIDE BASKETS'?'Outside baskets':t)).join(', '),
+        st:r.source==='notice'?'Notice only':r.notice?'In bank, notice matches':'In bank',counted:true};}),
+    ...nb.filter(n=>inFY(n.paid||n.record)).map(n=>({date:n.paid||n.record,s:n.s,sh:n.shares,dps:n.dps,amt:n.net,bk:'',st:'Not in bank, not counted',counted:false}))]
+    .sort((a,b)=>a.date<b.date?1:-1);
+  const shown=list.filter(r=>r.counted).reduce((a,r)=>a+r.amt,0);
+  el.innerHTML=`<h1>Dividends</h1><dl class="hl mk">
+    ${cell('Received, all time',M(tot),`${rows.length} payments`)}
+    ${cell(fyName(fyNow()),M(sumY[fyNow()]||0),'this financial year')}
+    ${cell('Unclaimed',un.length?M(unT):'None',un.length?'paid by the company, never received':'no reminders from any company',un.length?'neg':'')}
+    ${cell('Not seen in the bank',nb.length?M(nbT):'None',nb.length?`${nb.length} notice${nb.length>1?'s':''}, left out of every total`:'every notice matches a credit')}</dl>
+  ${un.length||nb.length?`<h2>Needs you</h2><ul class="needs">${un.map(u=>`<li><span>${SK(u.s)} ${Mfull(u.total)} unclaimed: ${u.items.map(i=>`${escH(i.period)}, draft dated ${fmtDate(i.date)}`).join('; ')}. Ask the company's registrar to pay it into your bank account.</span></li>`).join('')}${
+    nb.map(n=>`<li><span>${SK(n.s)} ${Mfull(n.net)} announced for ${fmtDate(n.paid||n.record)}, no matching credit in the bank.</span></li>`).join('')}</ul>`:''}
+  <h2>Payments<small>Bank credits, checked against each company's notice. "Notice only" is a payment in a month with no bank data. Click a column to sort</small></h2>
+  ${fyChips(years,DIV_FY,'data-dfy',labels)}
+  <input id="divq" class="qin" type="search" placeholder="Filter by stock" aria-label="Filter dividends by stock" value="${escH(DIVQ)}" style="margin:16px 0 12px">
+  <div class="scroll tscroll"><table class="mv" id="divt" data-sort-key="divs"><thead><tr><th>Date</th><th>Stock</th><th class="r w">Shares</th><th class="r w">Per share</th><th class="r">Amount</th><th class="w">Basket</th><th>Status</th></tr></thead><tbody>${
+    list.map(r=>`<tr${r.counted?'':' class="dim"'}><td data-sort="${escH(r.date)}">${fmtDate(r.date)}</td><td class="sym">${SK(r.s)}</td><td class="r w">${r.sh!=null?Q(+r.sh):'—'}</td><td class="r w">${r.dps!=null?PX(+r.dps):'—'}</td><td class="r">${PRIVATE?'₹•••':PX(r.amt)}</td><td class="w wrap">${escH(r.bk)}</td><td>${r.st}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>Total</td><td></td><td class="r w"></td><td class="r w"></td><td class="r">${Mfull(shown)}</td><td class="w"></td><td></td></tr></tfoot></table></div>`;
+  if(DIVQ) filterRows('#divt',DIVQ);}
+
+// HEADER SEARCH: any stock you hold or have traded, or a US ticker, opens its card.
+function fillSearch(d){const dl=document.getElementById('stklist'); if(!dl) return; const S=new Set();
+  (d.holdings||[]).forEach(h=>S.add(SKEY(h.s))); (d._trades||[]).forEach(t=>S.add(SKEY(t.sym)));
+  const us=((d._us||{}).rows||[]).filter(r=>r.ticker), sig=S.size+'|'+us.length; if(dl.dataset.sig===sig) return; dl.dataset.sig=sig;
+  dl.innerHTML=[...S].sort().map(s=>`<option value="${escH(s)}">`).join('')+us.map(r=>`<option value="${escH(r.ticker)}">${escH(r.name)} (US)</option>`).join('');}
+function goSearch(v){v=String(v||'').trim().toUpperCase(); if(!v||!DATA) return false;
+  const opts=[...document.querySelectorAll('#stklist option')].map(o=>o.value);
+  if(!opts.includes(v)){const p=opts.filter(o=>o.startsWith(v)); if(p.length!==1) return false; v=p[0];}   // an unambiguous prefix is enough
+  openStock(v,((DATA._us||{}).rows||[]).some(r=>r.ticker===v)?{us:true}:undefined); return true;}
+addEventListener('change',e=>{ if(e.target.id==='stksearch'&&goSearch(e.target.value)) e.target.value=''; });
+addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='stksearch'&&goSearch(e.target.value)) e.target.value=''; });
+addEventListener('input',e=>{const t=e.target;
+  if(t.id==='bkfilter'){BKQ=t.value; applyBkFilter();} else if(t.id==='rtq'){RTQ=t.value; filterRows('#lt',RTQ);} else if(t.id==='divq'){DIVQ=t.value; filterRows('#divt',DIVQ);}});
+addEventListener('click',e=>{const q=s=>e.target.closest&&e.target.closest(s); let b;
+  if(b=q('[data-prng]')){PERF_RNG=b.dataset.prng; repaint('home');}
+  else if(b=q('[data-pfy]')){PNL_FY=b.dataset.pfy; PNL_M=null; repaint('pnl');}
+  else if(b=q('[data-pch]')){PNL_CH=b.dataset.pch; repaint('pnl');}
+  else if(b=q('[data-pm]')){ if(b.dataset.pm) location.hash='#pnl/months/'+b.dataset.pm; }
+  else if(b=q('[data-dfy]')){DIV_FY=b.dataset.dfy; repaint('dividends');}
+  else if(b=q('[data-bkall]')){document.querySelectorAll('#pg-holdings details.bk:not(.ana)').forEach(x=>{x.open=b.dataset.bkall==='1';});}
+  else if(q('[data-import]')){IMPORT_OPEN=!IMPORT_OPEN; renderUpbar(); scrollTo(0,0); const m=document.querySelector('.ftmore'); if(m) m.open=false;}
+  const a=q('a[href^="#"]');                    // a link to a portion of this page: scroll there, and make it one step of Back
+  if(a&&DATA&&!e.defaultPrevented){e.preventDefault(); const h=a.getAttribute('href'); if(h!==location.hash) history.pushState(null,'',h); route(parseHash(h),true);}});
 // ════════════════════════════════════════════════════════════════════════
 //  IN-BROWSER TRADEBOOK PIPELINE  (ports build_dashboard.py to JavaScript)
 //  Drop an XLSX/CSV → parse → FIFO-match → rebuild the dashboard, no Python.
@@ -880,7 +1211,7 @@ function parseRows(rows){
       'This looks like a HOLDINGS spreadsheet \u2014 a snapshot of what you own now. Realised P&L '+
       'needs a TRADEBOOK: one row per trade, with a buy/sell column and a date. Get it from '+
       'Zerodha Console \u2192 Reports \u2192 Tradebook.\n\n'+
-      'For the Live Holdings tab, drop a holdings JSON instead (same shape as '+
+      'For the list of all holdings, drop a holdings JSON instead (same shape as '+
       'samples/sample_holdings.json). A holdings SPREADSHEET is not read yet \u2014 column names '+
       'differ per broker, so it is not guessed at.\nHeader seen: '+headers.join(', '));
     throw new Error('Missing required columns. A tradebook needs symbol, quantity, price and a '+
@@ -992,17 +1323,37 @@ function fifoJS(trades){
 // you still hold it, what the shares you sold would be worth today, and every trade. Prices come from
 // /api/price?hist= (Yahoo daily closes, split- and bonus-adjusted), so the raw trade prices are divided by
 // the splits that came after each trade before they are drawn on that series.
+// The benchmarks on "You against the market" (columns from _daily.py). Colours were checked for separation under
+// normal and colour-blind vision; your line is ink so it reads as the subject.
+const BENCH=[{k:'twr',name:'Your portfolio',label:'You',color:'#0F0F0F'},{k:'nifty',name:'Nifty 50',label:'Nifty',color:'#C07A12'},
+  {k:'sensex',name:'Sensex',label:'Sensex',color:'#C07A12',dash:true},   // tracks Nifty 50 closely: same hue, told apart by the dash
+  {k:'n500',name:'Nifty 500',label:'500',color:'#2B5FC4'},{k:'mid150',name:'Nifty Midcap 150',label:'Mid',color:'#A3306F'},
+  {k:'sml250',name:'Nifty Smallcap 250',label:'Small',color:'#7E8A96'}];
+const PERF_OFF=new Set();
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bench]'); if(!b) return; const n=b.dataset.bench;
+  if(!PERF_OFF.has(n)&&BENCH.length-PERF_OFF.size<=1) return;           // keep one line on
+  PERF_OFF.has(n)?PERF_OFF.delete(n):PERF_OFF.add(n); b.setAttribute('aria-pressed',String(!PERF_OFF.has(n))); drawCharts();});
 const SK=s=>`<button type="button" class="stk" data-stk="${escH(s)}">${escH(s)}</button>`;
 const SKEY=x=>String(x).replace(/-(BE|BZ|BL|IV)$/,'');
 const HIST={};
-addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-stk]'); if(b){e.preventDefault();openStock(b.dataset.stk);}
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-stk]'); if(b){e.preventDefault();openStock(b.dataset.stk,{us:!!b.dataset.us});}
   const dl=document.getElementById('stkdlg'); if(dl&&(e.target===dl||e.target.closest('[data-close]'))) dl.close();
-  const mo=e.target.closest&&e.target.closest('[data-more]'); if(mo){mo.previousElementSibling.hidden=false;mo.remove();}});
-async function openStock(sym){
-  const k=SKEY(sym), d=DATA||{}, dl=document.getElementById('stkdlg'), body=document.getElementById('stkb');
+  const mo=e.target.closest&&e.target.closest('[data-more]'); if(mo){mo.previousElementSibling.hidden=false;mo.remove();}
+  const rb=e.target.closest&&e.target.closest('[data-rng]'); if(rb&&STKR) STKR(rb.dataset.rng);});
+let STKR=null;                                                         // the open stock sheet's range switch
+async function openStock(sym,opt){
+  const us=!!(opt&&opt.us), k=us?String(sym).toUpperCase():SKEY(sym), d=DATA||{}, dl=document.getElementById('stkdlg'), body=document.getElementById('stkb');
+  // money in the stock's own currency: dollars for a US stock held through INDmoney, rupees for the rest
+  const PXc=us?(v=>'$'+(+v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})):PX,
+    Mc=us?(v=>PRIVATE?'$•••':(v<0?'−$':'$')+Math.abs(+v).toLocaleString('en-US',{maximumFractionDigits:0})):Mfull,
+    Qc=us?(v=>PRIVATE?'•••':(+v).toLocaleString('en-US',{maximumFractionDigits:6})):Q;
+  const UR=us?((d._us||{}).rows||[]).find(r=>r.ticker===k):null;
   delete CHARTS.stkch;                                                   // the previous stock's chart must not redraw here
-  const T=(d._trades||[]).filter(t=>SKEY(t.sym)===k).sort((a,b)=>a.time<b.time?-1:a.time>b.time?1:0);
-  const H=(d.holdings||[]).filter(h=>SKEY(h.s)===k), R=(d.roundtrips||[]).filter(t=>SKEY(t.sym)===k);
+  const T=(us?((d._us||{}).trades||[]).filter(t=>UR&&t.name===UR.name&&t.day)
+        .map(t=>({sym:k,date:t.day,time:t.day,type:t.side==='BUY'?'buy':'sell',qty:t.shares,price:t.usd/t.shares}))
+      :(d._trades||[]).filter(t=>SKEY(t.sym)===k)).sort((a,b)=>a.time<b.time?-1:a.time>b.time?1:0);
+  const H=us?(UR?[{s:k,q:UR.shares,avg:UR.avg,ltp:UR.price}]:[]):(d.holdings||[]).filter(h=>SKEY(h.s)===k),
+    R=us?[]:(d.roundtrips||[]).filter(t=>SKEY(t.sym)===k);
   const q=H.reduce((a,h)=>a+h.q,0), inv=H.reduce((a,h)=>a+h.q*h.avg,0), ltp=H.length?H[0].ltp:null, avg=q?inv/q:0;
   const booked=R.reduce((a,t)=>a+t.pnl,0), sells=T.filter(t=>t.type==='sell'), buys=T.filter(t=>t.type==='buy');
   // one row per day and side: a tradebook has a row per fill, and twelve fills of one order read as noise
@@ -1011,26 +1362,27 @@ async function openStock(sym){
   const rows=Object.values(days).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
   const sg=v=>v>0?'+':v<0?'−':'';
   const hist=`<tbody>${rows.map(r=>`<tr><td>${fmtDate(r.d)}</td><td class="${r.type==='buy'?'act-b':'act-s'}">${r.ca?'Bonus / split':r.type==='buy'?'Bought':'Sold'}</td>
-    <td class="r">${Q(r.q)}</td><td class="r">${r.ca?'—':PX(r.v/r.q)}</td><td class="r w">${r.ca?'—':Mfull(r.v)}</td>
-    <td class="r ${r.type==='sell'&&bookedOn[r.d]!=null?cls(bookedOn[r.d]):''}">${r.type==='sell'&&bookedOn[r.d]!=null?Mfull(bookedOn[r.d]):''}</td></tr>`).join('')}</tbody>`;
-  const F=(d._fund||{})[k]||null;                                        // sector, P/E, beta... (fundamentals.py)
+    <td class="r">${Qc(r.q)}</td><td class="r">${r.ca?'—':PXc(r.v/r.q)}</td><td class="r w">${r.ca?'—':Mc(r.v)}</td>
+    <td class="r ${r.type==='sell'&&bookedOn[r.d]!=null?cls(bookedOn[r.d]):''}">${r.type==='sell'&&bookedOn[r.d]!=null?Mc(bookedOn[r.d]):''}</td></tr>`).join('')}</tbody>`;
+  const F=(d._fund||{})[us?'US:'+k:k]||null;                                        // sector, P/E, beta... (fundamentals.py)
   body.innerHTML=`<div class="stk-top"><div><h2 id="stkh" class="stk-h">${escH(k)}</h2>
-      ${F?`<div class="stk-co">${[F.name,F.sector,F.industry].filter(Boolean).map(escH).join(' · ')}${F.mcap?` · market cap ₹${(F.mcap/1e7).toLocaleString('en-IN',{maximumFractionDigits:0})} Cr`:''}</div>`:''}
-      <div class="sub">${q?`You hold ${Q(q)} shares`:'You don’t hold it now'} · ${T.length} trades since ${T.length?fmtDate(T[0].date):'—'}</div></div>
-      <div class="acts"><a class="np ghost" href="https://www.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(k)}" target="_blank" rel="noopener">Open on TradingView</a><button type="button" class="np" data-close>Close</button></div></div>
+      ${F?`<div class="stk-co">${[F.name,F.sector,F.industry].filter(Boolean).map(escH).join(' · ')}${F.mcap?` · market cap ${us?'$'+(F.mcap/1e9).toLocaleString('en-US',{maximumFractionDigits:0})+'B':'₹'+(F.mcap/1e7).toLocaleString('en-IN',{maximumFractionDigits:0})+' Cr'}`:''}</div>`:''}
+      <div class="sub">${q?`You hold ${Qc(q)} shares`:'You don’t hold it now'} · ${T.length} trade${T.length===1?'':'s'} since ${T.length?fmtDate(T[0].date):'—'}</div></div>
+      <div class="acts"><a class="np ghost" href="https://www.tradingview.com/chart/?symbol=${us?'':'NSE%3A'}${encodeURIComponent(k)}" target="_blank" rel="noopener">Open on TradingView</a><button type="button" class="np" data-close>Close</button></div></div>
     ${F&&F.about?(t=>{const s=t.split(/(?<=\.)\s+(?=[A-Z])/), a=s.slice(0,2).join(' '), b=s.slice(2).join(' ');
       return `<p class="stk-about">${escH(a)}${b?`<span hidden> ${escH(b)}</span> <button type="button" class="more" data-more>Read the rest</button>`:''}</p>`;})(F.about):''}
     <dl class="hl mk" id="stkmkt"></dl>
     <dl class="hl" id="stkfacts"></dl>
-    <div class="lgd" style="margin-top:28px"><span class="dim">Drag across the chart to measure the change between two days</span><span><i style="background:#0f0f0f"></i>Daily close</span><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="#077f47"/></svg> Bought</span><span><svg width="12" height="12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="#c2352d"/></svg> Sold</span>${q?'<span><i style="background:#8a5f0f"></i>Your average cost</span>':''}</div>
+    <div class="rng" role="group" aria-label="Chart range">${['1D','1W','1M','6M','1Y','3Y','5Y','MAX'].map(r=>`<button type="button" data-rng="${r}" aria-pressed="${r==='1Y'}">${r}</button>`).join('')}</div>
+    <div class="lgd" style="margin-top:12px"><span class="dim">Drag across the chart to measure the change</span><span><i style="background:#0f0f0f"></i>Price</span><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="#077f47"/></svg> Bought</span><span><svg width="12" height="12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="#c2352d"/></svg> Sold</span>${q?'<span id="lgavg"><i style="background:#8a5f0f"></i>Your average cost</span>':''}</div>
     <div class="tsc" id="stkch"><div class="note">Loading the price history…</div></div>
     <div id="stksales"></div>
     <h2>Every trade<small>one row per day and side, newest first; Booked is what that day’s sale made, FIFO</small></h2>
     <div class="tscroll"><table class="mv"><thead><tr><th>Date</th><th>Action</th><th class="r">Shares</th><th class="r">Price</th><th class="r w">Value</th><th class="r">Booked</th></tr></thead>${hist}</table></div>`;
   if(!dl.open) dl.showModal(); body.scrollTop=0;
   const facts=(now,whatIf)=>{document.getElementById('stkfacts').innerHTML=
-     `<div><dt>Your position</dt><dd class="${q&&now!=null?cls(q*(now-avg)):''}">${q&&now!=null?sg(q*(now-avg))+Mfull(Math.abs(q*(now-avg))).replace('−',''):'—'}</dd><small>${q?`${Q(q)} shares at avg cost ${PX(avg)}${now!=null?` · ${pctOf(q*(now-avg),inv)} open`:''}`:'not held now'}</small></div>
-      <div><dt>Booked</dt><dd class="${cls(booked)}">${R.length?Mfull(booked):'—'}</dd><small>${R.length?`${(n=>n+' sale day'+(n>1?'s':''))(new Set(R.map(t=>t.exit)).size)} · bought ${Q(buys.reduce((a,t)=>a+t.qty,0))}, sold ${Q(sells.reduce((a,t)=>a+t.qty,0))}`:'nothing sold yet'}</small></div>
+     `<div><dt>Your position</dt><dd class="${q&&now!=null?cls(q*(now-avg)):''}">${q&&now!=null?sg(q*(now-avg))+Mc(Math.abs(q*(now-avg))).replace('−',''):'—'}</dd><small>${q?`${Qc(q)} shares at avg cost ${PXc(avg)}${now!=null?` · ${pctOf(q*(now-avg),inv)} open`:''}`:'not held now'}</small></div>
+      <div><dt>Booked</dt><dd class="${cls(booked)}">${R.length?Mc(booked):'—'}</dd><small>${R.length?`${(n=>n+' sale day'+(n>1?'s':''))(new Set(R.map(t=>t.exit)).size)} · bought ${Qc(buys.reduce((a,t)=>a+t.qty,0))}, sold ${Qc(sells.reduce((a,t)=>a+t.qty,0))}`:'nothing sold yet'}</small></div>
       <div><dt>If you had kept what you sold</dt>${whatIf}</div>`;};
   // the market row: price, today, 1M, 1Y from Yahoo's daily closes; 52W, P/E, beta, yield from F
   const mkt=(j,lq,done)=>{const box=document.getElementById('stkmkt');
@@ -1047,19 +1399,19 @@ async function openStock(sym){
     const c=(dt,dd,sm,cl='')=>`<div><dt>${dt}</dt><dd class="${cl}">${dd}</dd><small>${sm}</small></div>`;
     box.classList.toggle('mk5',!d._fund);                              // no facts source at all (an upload): five cells
     box.innerHTML=
-      c('Price',px!=null?PX(px):'—',pc!=null?`<span class="${c2(cur,pc)}">${sign(cur-pc)}${PX(Math.abs(cur-pc))} (${p2(cur,pc)})</span> ${isT?'today':dayOf?'on '+fmtDate(dayOf):''}`:j?'':ld)
+      c('Price',px!=null?PXc(px):'—',pc!=null?`<span class="${c2(cur,pc)}">${sign(cur-pc)}${PXc(Math.abs(cur-pc))} (${p2(cur,pc)})</span> ${isT?'today':dayOf?'on '+fmtDate(dayOf):''}`:j?'':ld)
       +c('1 month',j?p2(px,back(30)):w,j?'price change':ld,c2(px,back(30)))
       +c('1 year',j?p2(px,back(365)):w,j?(back(365)!=null?'price change':'less than a year of prices'):ld,c2(px,back(365)))
       +(d._fund?c('P/E',F&&F.pe!=null?(+F.pe).toFixed(1):'—',F?(F.pe!=null?'trailing 12 months · Yahoo':'no trailing earnings figure'):none):'')
-      +c('52-week high',hi!=null?PX(hi):'—',hi&&px!=null?`price is ${Math.abs((px/hi-1)*100).toFixed(1)}% ${px>hi?'above':'below'} · ${src}`:'')
-      +c('52-week low',lo!=null?PX(lo):'—',lo&&px!=null?`price is ${Math.abs((px/lo-1)*100).toFixed(1)}% above · ${src}`:'')
+      +c('52-week high',hi!=null?PXc(hi):'—',hi&&px!=null?`price is ${Math.abs((px/hi-1)*100).toFixed(1)}% ${px>hi?'above':'below'} · ${src}`:'')
+      +c('52-week low',lo!=null?PXc(lo):'—',lo&&px!=null?`price is ${Math.abs((px/lo-1)*100).toFixed(1)}% above · ${src}`:'')
       +(d._fund?c('Beta',F&&F.beta!=null?(+F.beta).toFixed(2):'—',F?'5 years of monthly returns · Yahoo':none)
       +c('Dividend yield',F&&F.dy!=null?(+F.dy).toFixed(2)+'%':'—',F?'dividends of the last 12 months ÷ price':none):'');};
   mkt(null); facts(ltp,'<dd>…</dd><small>needs the price history</small>');
   // a year of prices at least, so 1-year return and the 52-week range always have data
-  const from=new Date(Math.min(T.length?DT(T[0].date)-45*864e5:Infinity,Date.now()-400*864e5)).toISOString().slice(0,10);
-  const qP=fetch('/api/price?symbols='+encodeURIComponent(k)).then(r=>r.ok?r.json():null).catch(()=>null);  // the live quote
-  let j=HIST[k]; if(j===undefined){ try{const r=await fetch(`/api/price?hist=${encodeURIComponent(k)}&from=${from}`); j=r.ok?await r.json():null;}catch(_){j=null;} HIST[k]=j; }
+  const from='1990-01-01';                                               // all of it (MAX); each range is a slice
+  const qP=fetch((us?'/api/price?us=':'/api/price?symbols=')+encodeURIComponent(k)).then(r=>r.ok?r.json():null).catch(()=>null);  // the live quote
+  const hk=(us?'US:':'')+k; let j=HIST[hk]; if(j===undefined){ try{const r=await fetch(`/api/price?hist=${encodeURIComponent(k)}&from=${from}${us?'&us=1':''}`); j=r.ok?await r.json():null;}catch(_){j=null;} HIST[hk]=j; }
   if(document.getElementById('stkh')?.textContent!==k) return;           // another stock was opened meanwhile
   const el=document.getElementById('stkch');
   const qt=await qP, lq=qt&&qt.prices&&qt.prices[k]!=null?{px:qt.prices[k],prev:(qt.prev||{})[k],day:(qt.day||{})[k]}:null;
@@ -1073,26 +1425,44 @@ async function openStock(sym){
   const soldQ=sells.reduce((a,t)=>a+t.qty*adj(t.date),0), soldFor=sells.reduce((a,t)=>a+t.qty*t.price,0), kept=soldQ*now, gap=kept-soldFor;
   const sd=Object.values(days).filter(r=>r.type==='sell'&&!r.ca).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
   const nS=sd.length, plural=n=>n===1?'':'s';
-  facts(now, sells.length?`<dd class="${cls(-gap)}">${gap>0?'Cost you':'Saved you'} ${Mfull(Math.abs(gap))}</dd><small>You sold ${(n=>Q(n)+' share'+(n===1?'':'s'))(sells.reduce((a,t)=>a+t.qty,0))} in ${nS} sale${plural(nS)} for ${Mfull(soldFor)}. Kept, they’d be worth ${Mfull(kept)} at today’s ${PX(now)}.${nS>1?' Each sale is below.':''}</small>`:'<dd>—</dd><small>nothing sold yet</small>');
+  facts(now, sells.length?`<dd class="${cls(-gap)}">${gap>0?'Cost you':'Saved you'} ${Mc(Math.abs(gap))}</dd><small>You sold ${(n=>Qc(n)+' share'+(n===1?'':'s'))(sells.reduce((a,t)=>a+t.qty,0))} in ${nS} sale${plural(nS)} for ${Mc(soldFor)}. Kept, they’d be worth ${Mc(kept)} at today’s ${PXc(now)}.${nS>1?' Each sale is below.':''}</small>`:'<dd>—</dd><small>nothing sold yet</small>');
   // one row per sale day: what you got, what FIFO booked, what those shares are worth today, and the verdict
   if(nS){let tq=0,tg=0,tk=0,tb=0;
     const rowsH=sd.map(r=>{const kept1=r.q*adj(r.d)*now, gap1=kept1-r.v, b=bookedOn[r.d]||0; tq+=r.q; tg+=r.v; tk+=kept1; tb+=b;
-      return `<tr><td>${fmtDate(r.d)}</td><td class="r">${Q(r.q)}</td><td class="r">${PX(r.v/r.q)}</td><td class="r">${Mfull(r.v)}</td>
-        <td class="r ${cls(b)}">${Mfull(b)}</td><td class="r">${Mfull(kept1)}</td>
-        <td class="r ${cls(-gap1)}" data-sort="${(-gap1).toFixed(2)}">${gap1>0?'cost you':'saved you'} ${Mfull(Math.abs(gap1))}</td></tr>`;}).join('');
-    document.getElementById('stksales').innerHTML=`<h2>Each sale, against holding to today<small>what you got, what FIFO booked, and what those same shares would be worth at today’s ${PX(now)}</small></h2>
+      return `<tr><td>${fmtDate(r.d)}</td><td class="r">${Qc(r.q)}</td><td class="r">${PXc(r.v/r.q)}</td><td class="r">${Mc(r.v)}</td>
+        <td class="r ${cls(b)}">${Mc(b)}</td><td class="r">${Mc(kept1)}</td>
+        <td class="r ${cls(-gap1)}" data-sort="${(-gap1).toFixed(2)}">${gap1>0?'cost you':'saved you'} ${Mc(Math.abs(gap1))}</td></tr>`;}).join('');
+    document.getElementById('stksales').innerHTML=`<h2>Each sale, against holding to today<small>what you got, what FIFO booked, and what those same shares would be worth at today’s ${PXc(now)}</small></h2>
       <div class="tscroll"><table class="mv"><thead><tr><th>Sold on</th><th class="r">Shares</th><th class="r">Sold at</th><th class="r">You got</th><th class="r">Booked</th><th class="r">Worth today</th><th class="r">Selling</th></tr></thead>
-      <tbody>${rowsH}</tbody><tfoot><tr><td>Total</td><td class="r">${Q(tq)}</td><td></td><td class="r">${Mfull(tg)}</td><td class="r ${cls(tb)}">${Mfull(tb)}</td><td class="r">${Mfull(tk)}</td>
-      <td class="r ${cls(tg-tk)}">${tk>tg?'cost you':'saved you'} ${Mfull(Math.abs(tk-tg))}</td></tr></tfoot></table></div>`;}
+      <tbody>${rowsH}</tbody><tfoot><tr><td>Total</td><td class="r">${Qc(tq)}</td><td></td><td class="r">${Mc(tg)}</td><td class="r ${cls(tb)}">${Mc(tb)}</td><td class="r">${Mc(tk)}</td>
+      <td class="r ${cls(tg-tk)}">${tk>tg?'cost you':'saved you'} ${Mc(Math.abs(tk-tg))}</td></tr></tfoot></table></div>`;}
   const pts=j.d.map((d0,i)=>({d:d0,v:j.c[i]})), mk=Object.values(days).filter(r=>!r.ca).map(r=>({d:r.d,v:r.v/r.q/adj(r.d),t:{type:r.type,qty:r.q,price:r.v/r.q}}));  // one marker per day and side, like the table
-  const series=[{name:'Close',label:'',color:'#0f0f0f',pts}];
-  if(q) series.push({name:'Your average cost',label:'avg',color:'#8a5f0f',dash:true,pts:[{d:pts[0].d,v:avg},{d:pts[pts.length-1].d,v:avg}]});
-  CHARTS.stkch={kind:'line',title:k+' price',measure:true,fmt:v=>'₹'+(+v).toLocaleString('en-IN',{maximumFractionDigits:v<100?2:0}),zero:false,h:300,endPad:92,
-    extra:mk.map(m=>m.v),series,
-    overlay:g=>mk.map(m=>{const x=g.X(DT(m.d)),y=g.Y(m.v),tt=`${m.t.type==='buy'?'Bought':'Sold'} ${PRIVATE?'':m.t.qty+' '}at ${PX(m.t.price)} on ${fmtDate(m.d)}`;
-      return m.t.type==='buy'?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#077f47" stroke="#fff" stroke-width="2"><title>${escH(tt)}</title></circle>`
-        :`<rect x="${(x-5).toFixed(1)}" y="${(y-5).toFixed(1)}" width="10" height="10" fill="#c2352d" stroke="#fff" stroke-width="2"><title>${escH(tt)}</title></rect>`;}).join('')};
-  drawCharts();
+  // RANGES: 1M..MAX slice the daily history already loaded; 1D and 1W fetch intraday bars (5 and 15 minutes)
+  // once per stock and space them by bar. A slower answer for an older click is dropped, never drawn.
+  const DAYS={'1M':31,'6M':183,'1Y':366,'3Y':1096,'5Y':1827};
+  let RNG='1Y';
+  STKR=async r=>{RNG=r; document.querySelectorAll('#stkb [data-rng]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rng===r)));
+    let P=null, even=false;
+    if(r==='1D'||r==='1W'){const key=hk+'|'+r; let J=HIST[key];
+      if(J===undefined){ try{const x=await fetch(`/api/price?hist=${encodeURIComponent(k)}&iv=${r==='1D'?'5m':'15m'}&rng=${r==='1D'?'1d':'5d'}${us?'&us=1':''}`); J=x.ok?await x.json():null;}catch(_){J=null;} HIST[key]=J; }
+      if(RNG!==r||document.getElementById('stkh')?.textContent!==k) return;
+      if(!J||!J.d||J.d.length<2){ delete CHARTS.stkch; el.innerHTML='<div class="note">No intraday prices for this stock right now.</div>'; return; }
+      P=J.d.map((d0,i)=>({d:d0,v:J.c[i]})); even=true;}
+    else{const cut=r==='MAX'?'':new Date(Date.now()-DAYS[r]*864e5).toISOString().slice(0,10); P=pts.filter(p=>p.d>=cut); if(P.length<2) P=pts.slice(-2);}
+    const t0=DT(P[0].d), t1=DT(P[P.length-1].d), M=mk.filter(m=>{const t=DT(m.d); return t>=t0&&t<=t1;});
+    const series=[{name:'Price',label:'',color:'#0f0f0f',pts:P}];
+    // the average cost only when it sits near this range's prices: far off, it squashes a day's moves flat
+    const vs=P.map(p=>p.v), showAvg=q&&avg>=Math.min(...vs)*0.85&&avg<=Math.max(...vs)*1.15, la=document.getElementById('lgavg');
+    if(la) la.innerHTML='<i style="background:#8a5f0f"></i>Your average cost'+(showAvg?'':` ${PXc(avg)}, outside this range`);
+    if(showAvg) series.push({name:'Your average cost',label:'avg',color:'#8a5f0f',dash:true,pts:[{d:P[0].d,v:avg},{d:P[P.length-1].d,v:avg}]});
+    CHARTS.stkch={kind:'line',title:k+' price, '+r,measure:true,even,
+      marks:M.map(m=>({d:m.d,buy:m.t.type==='buy',px:m.t.price,pt:PXc(m.t.price),txt:(m.t.type==='buy'?'Bought':'Sold')+(PRIVATE?'':' '+Qc(m.t.qty))})),fmt:v=>(us?'$':'₹')+(+v).toLocaleString(us?'en-US':'en-IN',{maximumFractionDigits:v<100?2:0}),zero:false,h:300,endPad:92,
+      extra:M.map(m=>m.v),series,
+      overlay:g=>M.map(m=>{const x=g.X(DT(m.d)),y=g.Y(m.v),tt=`${m.t.type==='buy'?'Bought':'Sold'} ${PRIVATE?'':m.t.qty+' '}at ${PXc(m.t.price)} on ${fmtDate(m.d)}`;
+        return m.t.type==='buy'?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#077f47" stroke="#fff" stroke-width="2"><title>${escH(tt)}</title></circle>`
+          :`<rect x="${(x-5).toFixed(1)}" y="${(y-5).toFixed(1)}" width="10" height="10" fill="#c2352d" stroke="#fff" stroke-width="2"><title>${escH(tt)}</title></rect>`;}).join('')};
+    drawCharts();};
+  STKR(RNG);
 }
 // Leaderboard of BOOKED profit, per stock across every sale in the tradebook: the realised twin of
 // topHoldings. Return is on the cost of the shares actually sold, not on the position.
@@ -1113,6 +1483,43 @@ function topRealised(d){
     <div class="mvgrid">${tbl('Best 10',winners)}${tbl('Worst 10',losers)}</div>
     <div class="note">${rows.length} stocks sold, ${sg(tot)}${abs(tot)} booked in total. The best 10 booked ${sg(sum(winners))}${abs(sum(winners))}; the worst 10 gave back ${sg(sum(losers))}${abs(sum(losers))}.</div></div>`;
 }
+// MUTUAL FUNDS held with the fund houses, from Netfolio's mutual_funds.py: units and amount invested from the
+// depository's monthly statement, NAV from AMFI's daily file. A separate account, never added into the stock totals.
+function mutualFunds(d){const V=d._mf, F=V.funds, U=v=>PRIVATE?'•••':(+v).toLocaleString('en-IN',{maximumFractionDigits:3});
+  const C=F.filter(f=>f.invested!=null), inv=C.reduce((a,f)=>a+f.invested,0), cv=C.reduce((a,f)=>a+f.value,0), val=F.reduce((a,f)=>a+f.value,0), nd=(F.find(f=>f.nav_date)||{}).nav_date;
+  return `<h2>Mutual funds<small>held with the fund houses, from the depository's statement to ${fmtDate(V.as_of)}${nd?`; NAV of ${escH(nd)}`:''}; not in the stock totals above</small></h2>
+  <div class="tscroll"><table class="mv" data-sort-key="mf"><thead><tr><th>Fund</th><th class="r w">Units</th><th class="r w">NAV</th><th class="r">Invested</th><th class="r">Worth</th><th class="r">P&amp;L</th><th class="r">Return</th></tr></thead><tbody>${
+    F.map(f=>{const k=f.invested!=null, p=k?f.value-f.invested:0; return `<tr><td class="sym wrap">${escH(f.name)}<div class="dim" style="font-weight:400">${f.demat?'held in a demat account':`${escH(f.amc||'')} · folio ${PRIVATE?'•••':escH(f.folio)}`}</div></td><td class="r w">${U(f.units)}</td><td class="r w">${PX(f.nav)}</td><td class="r">${k?Mfull(f.invested):'—'}</td><td class="r">${Mfull(f.value)}</td><td class="r ${k?cls(p):''}">${k?Mfull(p):'—'}</td><td class="r ${k?cls(p):''}">${k?pctOf(p,f.invested):'—'}</td></tr>`}).join('')}</tbody>
+    <tfoot><tr><td class="b">Total</td><td class="r w"></td><td class="r w"></td><td class="r b">${Mfull(inv)}</td><td class="r b">${Mfull(val)}</td><td class="r b ${cls(cv-inv)}">${Mfull(cv-inv)}</td><td class="r ${cls(cv-inv)}">${pctOf(cv-inv,inv)}</td></tr></tfoot></table></div>
+  <div class="note">Units and the amount invested are as of the statement's month end; a purchase or redemption after it appears with the next statement.${C.length<F.length?` The statement gives no cost for a fund held in a demat account, so ${F.length-C.length} of these count towards Worth but not towards Invested or P&amp;L.`:''} Exchange-traded funds are in the stock holdings, not here.</div>`;}
+// NPS, the pension account: the newest monthly statement (read by StatementLens). A month-end value, not a live one.
+const NPS_CLASS={E:'Equity',C:'Corporate bonds',G:'Government bonds',A:'Alternative assets'};
+function pension(d){const N=d._nps, U=v=>PRIVATE?'•••':(+v).toLocaleString('en-IN',{maximumFractionDigits:4});
+  return `<h2>NPS<small>${escH(N.label)}, pension account, from its statement to ${fmtDate(N.as_of)}; a month-end value</small></h2>
+  <dl class="hl mk">${cell('Contributed',M(N.contributed),N.withdrawn?`${M(N.withdrawn)} withdrawn`:'you and your employer')}${cell('Worth',M(N.value),'at the statement date')}${cell('Gain',sgM(N.gain),pctOf(N.gain,N.contributed),cls(N.gain))}${cell('Return a year',N.xirr_pct!=null?N.xirr_pct+'%':'—','as the statement works it out (XIRR)')}</dl>
+  ${N.schemes.length?`<div class="tscroll"><table class="mv" data-sort-key="nps"><thead><tr><th>Asset class</th><th class="r w">Units</th><th class="r w">NAV</th><th class="r">Worth</th><th class="r">Share</th></tr></thead><tbody>${
+    N.schemes.map(x=>`<tr><td class="sym">${escH(NPS_CLASS[x.scheme]||x.scheme)}</td><td class="r w">${U(x.units)}</td><td class="r w">${PX(x.nav)}</td><td class="r">${Mfull(x.value)}</td><td class="r">${(x.value/(N.value||1)*100).toFixed(0)}%</td></tr>`).join('')}</tbody></table></div>`:''}`;}
+// US STOCKS (INDmoney), from Netfolio's us_stocks.py: a separate dollar account, so it is shown beside the Kite
+// book and never added into its totals. Rupee cost is what the deposits paid per dollar, charges included.
+function usStocks(d){const U=d._us; if(!U||!U.rows||!U.rows.length) return '';
+  const USD=v=>PRIVATE?'$•••':(v<0?'−$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const SH=v=>PRIVATE?'•••':(+v).toLocaleString('en-US',{maximumFractionDigits:6}), sg=v=>v>0?'+':'';
+  const R=U.rows, tv=R.reduce((a,r)=>a+(r.usd_value||0),0), tc=R.reduce((a,r)=>a+r.usd_cost,0),
+    iv=R.reduce((a,r)=>a+(r.inr_value||0),0), ic=R.reduce((a,r)=>a+(r.inr_cost||0),0);
+  return `<h2>US stocks<small>INDmoney, from its order and deposit emails; a separate dollar account, not in the totals above</small></h2>
+  <div class="tscroll"><table class="mv" data-sort-key="us"><thead><tr><th>Stock</th><th class="r w">Shares</th><th class="r w">Avg</th><th class="r w">Price</th>
+    <th class="r">Today</th><th class="r w">Value</th><th class="r">P&amp;L ($)</th><th class="r w">Worth (₹)</th><th class="r">P&amp;L (₹)</th></tr></thead><tbody>${R.map(r=>{
+      const day=r.prev?(r.price/r.prev-1)*100:null, ip=(r.inr_value||0)-(r.inr_cost||0);
+      return `<tr><td class="sym">${r.ticker?`<button type="button" class="stk" data-stk="${escH(r.ticker)}" data-us="1">${escH(r.ticker)}</button>`:'?'} <span class="dim">${escH(r.name)}</span></td><td class="r w">${SH(r.shares)}</td>
+      <td class="r w">$${r.avg.toFixed(2)}</td><td class="r w">${r.price!=null?'$'+r.price.toFixed(2):'—'}</td>
+      <td class="r ${day!=null?cls(day):''}">${day!=null?sign(day)+Math.abs(day).toFixed(1)+'%':'—'}</td><td class="r w">${USD(r.usd_value||0)}</td>
+      <td class="r ${cls(r.usd_pnl||0)}">${sg(r.usd_pnl)}${USD(r.usd_pnl||0)} <span class="dim">${pctOf(r.usd_pnl||0,r.usd_cost)}</span></td>
+      <td class="r w">${Mfull(r.inr_value||0)}</td><td class="r ${cls(ip)}">${Mfull(ip)}</td></tr>`;}).join('')}</tbody>
+    <tfoot><tr><td class="b">Total</td><td class="r w"></td><td class="r w"></td><td class="r w"></td><td class="r"></td><td class="r w b">${USD(tv)}</td>
+      <td class="r b ${cls(tv-tc)}">${sg(tv-tc)}${USD(tv-tc)} <span class="dim">${pctOf(tv-tc,tc)}</span></td><td class="r w b">${Mfull(iv)}</td><td class="r b ${cls(iv-ic)}">${Mfull(iv-ic)}</td></tr></tfoot></table></div>
+  <div class="note">${Mfull(U.deposited_inr)} deposited became ${USD(U.deposited_usd)}, about ₹${U.rate_paid.toFixed(2)} per dollar once INDmoney's
+    conversion and GST are counted; the dollar is ₹${U.fx.toFixed(2)} ${U.live?`now (live ${U.live}${U.fx_prev?`, ${sign(U.fx-U.fx_prev)}${Math.abs((U.fx/U.fx_prev-1)*100).toFixed(2)}% today`:''})`:'at the last sync'}, so rupee P&amp;L moves with it as well as with the stocks.
+    Dividends and anything bought before the first email are not here: check the shares once against the INDmoney app.</div>`;}
 function topHoldings(d){
   const H=d.holdings||[]; if(!H.length) return '';
   const key=x=>String(x).replace(/-(BE|BZ|BL|IV)$/,'');
@@ -1125,9 +1532,9 @@ function topHoldings(d){
   const tot=rows.reduce((a,o)=>a+o.u,0), w=rows[0], rest=tot-(w?w.u:0);
   const sg=v=>v>0?'+':v<0?'−':'', abs=v=>Mfull(Math.abs(v)).replace('−','');
   const tbl=(title,list)=>`<div class="mvcol"><h3 class="mvh">${title}</h3><table class="mv"><thead><tr><th>Stock</th>
-    <th class="r w">Invested</th><th class="r w">Value</th><th class="r">Unrealised</th><th class="r">Return</th>
+    <th class="r w">Worth</th><th class="r">Unrealised</th><th class="r">Return</th>
     <th class="r w">Realised before</th><th class="r">Total</th></tr></thead><tbody>${list.map(o=>`<tr>
-    <td class="sym">${SK(o.s)}</td><td class="r w">${Mfull(o.inv)}</td><td class="r w">${Mfull(o.val)}</td>
+    <td class="sym">${SK(o.s)}</td><td class="r w">${Mfull(o.val)}</td>
     <td class="r ${cls(o.u)}">${sg(o.u)}${abs(o.u)}</td><td class="r ${cls(o.u)}">${sg(o.pct)}${Math.abs(o.pct).toFixed(1)}%</td>
     <td class="r w ${o.r?cls(o.r):''}">${o.r?sg(o.r)+abs(o.r):'—'}</td>
     <td class="r ${cls(o.u+o.r)}">${sg(o.u+o.r)}${abs(o.u+o.r)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -1156,6 +1563,28 @@ function basketRows(rows){
       out.push({...r, q:x.q, avg, grp:x.g, pnl:Math.round((r.ltp-avg)*x.q), dpnl:(r.dpnl||0)*f});}); });
   return out;
 }
+// REBALANCE WATCH, LIVE: rebalance_watch.py stores each unfollowed rebalance's legs ({SYM: [qty, price then]}); every
+// refresh prices them from the holdings just priced, fetching only symbols you do not hold, so "cost you ₹X" moves
+// with the market instead of waiting for the evening sync.
+const watchList=b=>Object.values(b||{}).flatMap(x=>x.watch||[]).filter(w=>w.legs);
+// prices for the legs you do not hold (new buys, liquid ETFs), fetched alongside the holdings' own prices
+async function watchExtra(raw,rows){const W=watchList(raw._baskets); if(!W.length) return {};
+  const held=new Set(rows.map(x=>SKEY(x.s))), need=[...new Set(W.flatMap(w=>Object.keys(w.legs)))].filter(s=>!held.has(s)), px={};
+  try{ for(let i=0;i<need.length;i+=40){const r=await fetch('/api/price?symbols='+encodeURIComponent(need.slice(i,i+40).join(',')));
+      if(r.ok) Object.assign(px,(await r.json()).prices||{});} }catch(_){}
+  return px;}
+function applyWatch(d,extra){const px={...(extra||{})}; (d.holdings||[]).forEach(h=>px[SKEY(h.s)]=h.ltp);
+  watchList(d._baskets).forEach(w=>{const L=Object.entries(w.legs); if(L.some(([s])=>px[s]==null)) return;   // a leg without a price: keep the sync's figure
+    w.gap=L.reduce((a,[s,[q,p]])=>a+q*(px[s]-p),0); w.live=true;});}
+// US STOCKS LIVE: dollar prices and the dollar's rupee rate on every refresh; the sync's figures are the fallback.
+async function liveUS(U){ if(!U||!U.rows||!U.rows.length) return;
+  try{ const r=await fetch('/api/price?us='+encodeURIComponent(U.rows.map(x=>x.ticker).filter(Boolean).join(','))); if(!r.ok) return;
+    const j=await r.json(); if(j.fx){U.fx=j.fx; U.fx_prev=j.fx_prev;}
+    U.rows.forEach(x=>{const p=(j.prices||{})[x.ticker]; if(p!=null){x.price=p; x.prev=(j.prev||{})[x.ticker]??x.prev;
+        x.usd_value=x.shares*p; x.usd_pnl=x.usd_value-x.usd_cost;}
+      if(x.usd_value!=null) x.inr_value=x.usd_value*U.fx;});
+    U.live=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  }catch(_){} }
 // LIVE PRICES, from the same endpoint the Tracker uses, so the two pages show the same money. A saved
 // snapshot is only the fallback, and then "today" becomes the snapshot's date.
 async function livePrices(rows){
@@ -1249,6 +1678,12 @@ function counterfactual(data){
   // price lookup: live holdings first (most current), then the sold-stock map.
   const priceOf={}; (data.holdings||[]).forEach(h=>priceOf[h.s]=h.ltp);
   for(const s in CURPRICE)if(priceOf[s]==null)priceOf[s]=CURPRICE[s];
+  // stocks you no longer hold: Netfolio's build_live prices them (_exit_px), with the splits and bonuses since
+  const EX=data._exit_px||{}; for(const s in EX)if(priceOf[s]==null)priceOf[s]=EX[s].px;
+  const lastSell={}; trades.forEach(t=>{if(t.type!=='buy'&&(!lastSell[t.sym]||t.date>lastSell[t.sym]))lastSell[t.sym]=t.date;});
+  // ponytail: one factor per stock, from its LAST sale; a split between two partial sales of a fully exited stock is
+  // counted from the last one. Held stocks need none: their splits are already rows in the tradebook (corporate actions).
+  const fac=s=>EX[s]?EX[s].splits.filter(x=>x.d>(lastSell[s]||'')).reduce((a,x)=>a*x.r,1):1;
   // accumulate net BUY quantity + buy cost per symbol (sells ignored entirely)
   const phantom={};
   trades.forEach(t=>{if(t.type!=='buy')return;const s=t.sym;
@@ -1256,8 +1691,8 @@ function counterfactual(data){
   const rows=[],missing=[]; let pv=0,pcost=0;
   for(const s in phantom){const ph=phantom[s],px=priceOf[s];
     if(px==null){missing.push(s);continue;}
-    const val=ph.q*px, avg=ph.cost/ph.q;
-    rows.push({s,q:ph.q,avg,ltp:px,val,cost:ph.cost,pnl:val-ph.cost,grp:grpOf(s)});
+    const f=fac(s), q=ph.q*f, val=q*px, avg=ph.cost/q;
+    rows.push({s,q,avg,ltp:px,val,cost:ph.cost,pnl:val-ph.cost,grp:grpOf(s),split:f!==1?f:null});
     pv+=val; pcost+=ph.cost;}
   rows.sort((a,b)=>b.val-a.val);
   // Both sides must be the SAME BOOK in the SAME UNIT. The old actual side was
@@ -1278,7 +1713,7 @@ function counterfactual(data){
   // over exits of what those shares gained since you sold them. Fires the moment the two sides stop
   // describing the same book.
   console.assert(Math.abs(gap-fifo.roundtrips.filter(t=>priced[t.sym])
-    .reduce((a,t)=>a+(priceOf[t.sym]-t.sell_px)*t.qty,0))<1,
+    .reduce((a,t)=>a+(priceOf[t.sym]*fac(t.sym)-t.sell_px)*t.qty,0))<1,
     'never-sold gap no longer equals the exits it claims to price');
   return {rows,missing,phantomVal:pv,phantomCost:pcost,phantomPnl:pv-pcost,
     actualPnl,gap,covered:rows.length,total:rows.length+missing.length};
@@ -1346,6 +1781,7 @@ function upState(cls,html){
   if(el){ el.className='upst '+(cls||''); el.innerHTML=html||''; }
 }
 function renderUpbar(){const el=document.getElementById('upbar');if(!el)return;
+  el.hidden=liveOk&&!uploaded&&!IMPORT_OPEN;           // hidden only when live.json feeds the page (More > Import files brings it back); an upload keeps its confirmation in view
   // A <label> wrapping the input, NOT a div calling fin.click(). The native label activation is
   // immune to the ways a programmatic .click() gets swallowed — a chooser already pending, or an
   // automation layer intercepting filechooser events — both of which look exactly like "the dialog
@@ -1361,7 +1797,7 @@ function renderUpbar(){const el=document.getElementById('upbar');if(!el)return;
     <div class="dh">Drop a tradebook, a holdings file, or both</div>
     <div class="di">Drag an <b>XLSX</b>, <b>CSV</b> or <b>JSON</b> here, or <b>click to browse</b></div>
     <div class="di" style="margin-top:6px">They answer different questions, so neither replaces the
-    other \u2014 drop both and each tab fills from the right one.<br>
+    other \u2014 drop both and each section fills from the right one.<br>
     <b>Tradebook</b> (XLSX/CSV) \u2014 one row per trade: symbol, buy/sell, quantity, price, date.
     From <b>Console \u2192 Reports \u2192 Tradebook</b>. Drives realised P&amp;L.<br>
     <b>Holdings</b> (JSON, shape of <span class="mono">samples/sample_holdings.json</span>) \u2014 what
@@ -1396,14 +1832,14 @@ function handleFile(file){
       // reuse current live holdings (+ pre base) so the upload keeps the full picture
       d=buildData(r.rows,(DATA&&DATA.holdings)||[],pre,stamp);
     }
-    dataSource=file.name; uploaded=true; renderUpbar(); render(d); renderNeverSold(d);
+    dataSource=file.name; uploaded=true; renderUpbar(); render(d);
     // Name what actually landed rather than asserting "success": the counts are the confirmation,
     // and they also reveal the case where a file parsed fine but carried less than expected.
     const bits=[];
     if(d.holdings.length) bits.push(d.holdings.length+' holding'+(d.holdings.length===1?'':'s'));
     if(d.roundtrips.length) bits.push(d.roundtrips.length+' closed round-trip'+(d.roundtrips.length===1?'':'s'));
     if(d._trades&&d._trades.length) bits.push(d._trades.length+' trade row'+(d._trades.length===1?'':'s'));
-    const still=!d.holdings.length ? '\nStill need a holdings JSON for the Live Holdings tab.'
+    const still=!d.holdings.length ? '\nStill need a holdings JSON for the list of all holdings.'
               : !d.roundtrips.length ? '\nStill need a tradebook for realised P&L.' : '';
     upState('done','✓ loaded <b>'+escU(file.name)+'</b>'
       +(bits.length?' — '+bits.join(' · '):' — but it contained nothing usable')+escU(still));
@@ -1414,22 +1850,35 @@ function handleFile(file){
     upState('err','✗ '+escU(err.message));});
 }
 
-function load(){fetch('live.json?t='+Date.now()).then(r=>{
+// LAZY REFRESH, in priority order. A background tab does nothing. live.json is revalidated, not refetched: the
+// server answers 304 while the sync has not rebuilt it, and an unchanged ETag skips the parse too. Holding prices,
+// US prices and the rebalance-only symbols are fetched together. If nothing that feeds the page moved (a closed
+// market), only the time stamp changes: no recompute, no redraw. A redraw keeps open whatever you had open.
+const LJ={etag:null,text:null,r:null,raw:null}; let LASTSIG=null;
+function load(force){ if(document.hidden&&!force) return;
+  fetch('live.json',{cache:'no-cache'}).then(r=>{
     if(!r.ok) throw new Error('HTTP '+r.status);       // a 404 is the normal no-file case
-    return r.text();
+    const et=r.headers.get('etag'); if(et&&et===LJ.etag&&LJ.text!=null) return LJ.text;
+    LJ.etag=et; return r.text();
   }).then(async txt=>{
     if(uploaded)return;
     // Route it through the SAME parser an upload uses, so a raw holdings file gets buildData()
     // applied instead of being passed to render() half-formed. Previously this branch assumed
     // live.json was already a prebuilt dataset; every simple holdings file crashed render() and was
     // reported as a missing file.
-    const r=parseJSON(txt);
+    if(txt!==LJ.text||!LJ.r){ LJ.text=txt; LJ.r=parseJSON(txt); try{ LJ.raw=JSON.parse(txt); }catch(_){ LJ.raw={}; } }
+    const r=LJ.r;
     // A live.json may carry its own `_trades` (one row per trade: sym/date/type/qty/price). Prefer
     // them over whatever is already loaded, so realised P&L appears without a separate upload.
-    let raw; try{ raw=JSON.parse(txt); }catch(_){ raw={}; }
+    const raw=LJ.raw;
     const fileTrades = Array.isArray(raw._trades)&&raw._trades.length ? raw._trades : null;
-    let priced=null;
-    if(r.kind!=='live'){ try{ priced=await livePrices(r.rows); }catch(e){ priced=null; } }
+    const [priced,,wx]=await Promise.all([r.kind!=='live'?livePrices(r.rows).catch(()=>null):null, liveUS(raw._us), watchExtra(raw,r.rows||[])]);
+    const sig=[LJ.etag||txt.length,(r.rows||[]).map(x=>x.ltp+':'+(x.day||0)).join(','),
+      raw._us?(raw._us.rows||[]).map(x=>x.price).join(',')+'@'+raw._us.fx:'',JSON.stringify(wx)].join('|');
+    if(sig===LASTSIG&&DATA&&!force){                   // nothing moved: keep the page, refresh only its time stamp
+      if(priced&&priced.n) document.getElementById('upd').textContent=`prices live at ${priced.at} (${priced.n} of ${priced.of})`+(raw.tradebook_last?' · trades to '+raw.tradebook_last:'');
+      return; }
+    LASTSIG=sig;
     // Live prices before 9:15 IST, or on a weekend, carry the LAST session's move, not today's: overnight the page
     // labelled the previous session's move as "today". ponytail: exchange holidays still read as
     // 'today'; add NSE's holiday list if that ever misleads.
@@ -1450,7 +1899,13 @@ function load(){fetch('live.json?t='+Date.now()).then(r=>{
     d._baskets = raw._baskets && typeof raw._baskets === 'object' ? raw._baskets : null;
     // company facts per stock (Netfolio's fundamentals.py, Yahoo via yfinance); absent on an upload
     d._fund = raw._fund && typeof raw._fund === 'object' ? raw._fund : null;
-    liveOk=true;render(d);renderNeverSold(d);renderUpbar();
+    d._us = raw._us && typeof raw._us === 'object' ? raw._us : null;     // INDmoney US stocks (us_stocks.py)
+    d._mf = raw._mf && typeof raw._mf === 'object' ? raw._mf : null;     // mutual fund folios (mutual_funds.py)
+    d._nps = raw._nps && typeof raw._nps === 'object' ? raw._nps : null; // pension account (build_live._nps)
+    d._divs = raw._divs && typeof raw._divs === 'object' ? raw._divs : null;   // dividends, company notices, unclaimed (dividends.py)
+    applyWatch(d,wx);
+    d._exit_px = raw._exit_px && typeof raw._exit_px === 'object' ? raw._exit_px : null;   // prices for stocks no longer held
+    liveOk=true; render(d); renderUpbar();
   }).catch(err=>{
     // Not a serving problem: live.json is a private portfolio file and is deliberately not in the
     // repo, so a 404 is the NORMAL first load for everyone. Two consequences the old catch missed:
@@ -1470,10 +1925,24 @@ function load(){fetch('live.json?t='+Date.now()).then(r=>{
     const msg = missing ? 'no live.json — drop a tradebook or holdings file below'
                         : 'live.json loaded but could not be used: '+(err&&err.message||err);
     if(!missing) console.error('live.json failed after loading:', err);
-    if(!DATA){ const e=buildData([],[],0,msg); render(e); renderNeverSold(e); }
+    if(!DATA){ render(buildData([],[],0,msg)); }
     document.getElementById('upd').textContent=msg;
     renderUpbar();})}
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));t.classList.add('on');document.getElementById(t.dataset.v).classList.add('on');drawCharts()});
-load();setInterval(load,30000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) load(true); });   // back to the tab: catch up once
+// Rebuilding a section's HTML closed every row you had opened. Remember them by name (a basket's title, a month's
+// key), restore after, with the open/close animation off so a refresh does not replay it.
+let KEPT=false;
+function keepOpen(root,fn){ if(!root){fn();return;}
+  const key=bkKey, was=new Set([...root.querySelectorAll('details')].filter(d=>d.open).map(key)), y=scrollY;
+  fn(); if(!KEPT){KEPT=true;return;}                  // the first render keeps its own defaults
+  root.classList.add('no-anim'); root.querySelectorAll('details').forEach(d=>{const k=key(d); if(k) d.open=was.has(k);});
+  scrollTo(0,y); requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('no-anim')));}
+// Refresh every 30s while NSE is open, every minute in US hours (for INDmoney stocks), else every 10 minutes:
+// a closed market's prices do not move, so polling it is only load on the price service.
+// ponytail: exchange holidays count as open days; add the NSE holiday list if that ever matters.
+function nextLoad(){const t=new Date(Date.now()+5.5*36e5), wd=t.getUTCDay(), m=t.getUTCHours()*60+t.getUTCMinutes();
+  const nse=wd>0&&wd<6&&m>=555&&m<=930, usHrs=(DATA&&DATA._us)&&((wd>0&&wd<6&&m>=1140)||(wd>1&&wd<7&&m<=150));
+  setTimeout(()=>{load();nextLoad();},nse?30e3:usHrs?60e3:6e5);}
+load();nextLoad();
 </script>
 <script src="sorttable.js"></script></body></html>

@@ -60,6 +60,18 @@ button,.tab,.drop,summary{cursor:pointer}
 .ftnav a.on{background:var(--em);color:#fff;font-weight:600}
 .ftnav a.brand{font-family:var(--display);font-weight:400;font-size:13.5px;color:var(--tx);margin-right:8px;padding-left:0}
 .ftnav a.brand:hover{background:transparent;color:var(--em)}
+/* one page up front, the rest under More */
+.ftnav{overflow:visible}
+.ftmore{position:relative}
+.ftmore summary{list-style:none;font-size:12.5px;color:var(--tx2);padding:8px 13px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.ftmore summary::-webkit-details-marker{display:none}
+.ftmore summary::after{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+.ftmore[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.ftmore summary:hover,.ftmore[open] summary{background:var(--panel2);color:var(--tx)}
+.ftmore summary.on{color:var(--tx);font-weight:600}
+.ftmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:50;min-width:230px;padding:6px;background:var(--panel);border:1px solid var(--hair2);
+  border-radius:12px;box-shadow:0 12px 32px -12px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:2px}
+.ftmenu a{display:block;white-space:nowrap}
 .ftnav svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;flex:none}
 /* nav band: same inner width and height on every page; ink pill for the current page */
 .ftbar{background:transparent;border:none;box-shadow:none;margin:0}
@@ -282,17 +294,66 @@ tr.xrow td{background:var(--goldbg)}
   .tabs .tab svg{display:none}.tab.on::after{left:8px;right:8px}
   th,td{padding:0 6px}
   .drop{padding:22px 16px}}
+/* ---------- app shell, the same on every page: left sidebar (pages and their views), bottom bar on small screens ---------- */
+.ftnav{max-width:1320px}
+.ftnav>a[data-p="dashboard.html"],.ftnav .ftmore{display:none}
+.shell{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:start}
+.shell .wrap{max-width:none;margin:0}
+.side{position:sticky;top:12px;padding:6px 0 24px}
+.side nav{display:flex;flex-direction:column;gap:2px}
+.side a{display:flex;align-items:center;min-height:40px;padding:0 15px;border-radius:999px;font:600 .875rem/1 var(--ui);color:var(--tx2);text-decoration:none}
+.side a:hover{background:var(--panel);color:var(--tx)}
+.side a[aria-current="page"]{background:var(--tx);color:#fff;font-weight:700}
+.side .s2{min-height:32px;margin-left:14px;font-weight:500;font-size:.8125rem}
+.side .sk{margin:22px 15px 6px;font:600 .6875rem/1 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--tx3)}
+.side .s3{min-height:32px;font-weight:500;font-size:.8125rem}
+.side .s3[aria-current="page"]{min-height:36px}
+.botbar{display:none}
+@media(max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr)} .side{display:none} .ftnav .ftmore{display:block}
+  .botbar{display:flex;gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel);border-top:1px solid var(--hair2);
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .botbar a{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;font:600 .8125rem/1 var(--ui);color:var(--tx2);text-decoration:none}
+  body{padding-bottom:84px}
+}
 </style></head><body>
 <div class="ftbar"><nav class="ftnav" aria-label="Main">
 <a href="index.html" class="brand">sharecase</a>
-<a href="basket.html" data-p="basket.html"><svg viewBox="0 0 24 24"><path d="M3 7h18l-1.6 11.2A2 2 0 0 1 17.4 20H6.6a2 2 0 0 1-2-1.8L3 7Z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/></svg>Baskets</a>
 <a href="dashboard.html" data-p="dashboard.html"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Dashboard</a>
-<a href="onboarding.html" data-p="onboarding.html"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>One-click setup</a>
-<a href="friends.html" data-p="friends.html"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2V5Z"/><path d="M9 3v18"/></svg>Guide</a>
-<a href="baskets.html" data-p="baskets.html"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Tracker</a><a href="method.html" data-p="method.html"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>Method</a></nav></div>
+<details class="ftmore"><summary>More</summary><div class="ftmenu">
+<a href="basket.html" data-p="basket.html">Basket workbench</a>
+<a href="friends.html" data-p="friends.html">Guide to a shared basket</a>
+<a href="onboarding.html" data-p="onboarding.html">One-click ordering setup</a>
+<a href="method.html" data-p="method.html">Method</a>
+<a href="dashboard.html#import">Import files</a>
+</div></details></nav></div>
 <script>(function(){var f=location.pathname.split('/').pop()||'index.html';
 document.querySelectorAll('.ftnav a[data-p]').forEach(function(a){
-  if(a.getAttribute('data-p')===f){a.classList.add('on');a.setAttribute('aria-current','page');}});})();</script>
+  if(a.getAttribute('data-p')===f){a.classList.add('on');a.setAttribute('aria-current','page');}});var m=document.querySelector('.ftmore');if(m){if(m.querySelector('a.on'))m.querySelector('summary').classList.add('on');document.addEventListener('click',function(e){if(m.open&&!m.contains(e.target))m.open=false;});document.addEventListener('keydown',function(e){if(e.key==='Escape')m.open=false;});}})();</script>
+<div class="shell">
+<aside class="side"><nav aria-label="Pages">
+<a href="dashboard.html#home">Home</a>
+<a href="dashboard.html#holdings">Holdings</a>
+<a class="s2" href="dashboard.html#holdings/basket">By basket</a>
+<a class="s2" href="dashboard.html#holdings/top">Movers, best and worst</a>
+<a class="s2" href="dashboard.html#holdings/mf">Mutual funds</a>
+<a class="s2" href="dashboard.html#holdings/nps">NPS</a>
+<a class="s2" href="dashboard.html#holdings/us">US stocks</a>
+<a href="dashboard.html#pnl">P&amp;L</a>
+<a class="s2" href="dashboard.html#pnl/months">Months</a>
+<a class="s2" href="dashboard.html#pnl/stocks">By stock</a>
+<a class="s2" href="dashboard.html#pnl/trades">Trades</a>
+<a class="s2" href="dashboard.html#pnl/neversold">Never sold</a>
+<a class="s2" href="dashboard.html#pnl/winrate">Win rate</a>
+<a href="dashboard.html#dividends">Dividends</a>
+<div class="sk">More</div>
+<a class="s3" href="basket.html" data-p="basket.html">Basket workbench</a>
+<a class="s3" href="friends.html" data-p="friends.html">Guide to a shared basket</a>
+<a class="s3" href="onboarding.html" data-p="onboarding.html">One-click ordering setup</a>
+<a class="s3" href="method.html" data-p="method.html">Method</a>
+<a class="s3" href="dashboard.html#import">Import files</a>
+</nav></aside>
+<script>(function(){var f=location.pathname.split('/').pop();document.querySelectorAll('.side a[data-p]').forEach(function(a){if(a.getAttribute('data-p')===f)a.setAttribute('aria-current','page');});})();</script>
 <div class="wrap">
 <div><h1>Basket Workbench</h1><div class="sub">Create · size · rebalance stock baskets — entirely in this page, no install</div></div>
 
@@ -553,7 +614,8 @@ Commas, tabs or spaces all work — paste straight from Excel."></textarea>
   Weights, not share counts — so one sheet works at any capital and any price.<br>
   Verify every order in your broker before placing. Not investment advice.
 </div>
-</div>
+</div></div>
+<nav class="botbar" aria-label="Pages"><a href="dashboard.html#home">Home</a><a href="dashboard.html#holdings">Holdings</a><a href="dashboard.html#pnl">P&amp;L</a><a href="dashboard.html#dividends">Dividends</a></nav>
 <script>
 let SHEET=null;
 const SAVE='ft_last_basket';

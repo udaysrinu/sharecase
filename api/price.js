@@ -51,18 +51,8 @@ async function yahooPrice(sym) {
 async function yahooOne(sym) {
   // v8 chart, not v7 quote: v7 batch now demands a crumb/cookie, v8 needs nothing. One symbol per
   // request, which is fine — they run in parallel and Yahoo is not metering us.
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}.NS`
-            + `?range=1d&interval=1d`;
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  const j = await yahooChart(`${sym}.NS`, 'range=1d&interval=1d');
   try {
-    const r = await fetch(url, {
-      signal: ctl.signal,
-      // Yahoo 401s requests with no User-Agent
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; sharecase/1.0)' },
-    });
-    if (!r.ok) return null;
-    const j = await r.json();
     const meta = j?.chart?.result?.[0]?.meta;
     const px = meta?.regularMarketPrice;
     // Reject anything that is not a positive number, and anything not priced in rupees — a wrong
@@ -73,8 +63,6 @@ async function yahooOne(sym) {
              day: typeof meta.regularMarketTime === 'number' ? ist(meta.regularMarketTime) : null };
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -82,32 +70,67 @@ async function yahooOne(sym) {
 // Daily closes for one stock, for the Dashboard's per-stock chart. Yahoo's closes are split- and
 // bonus-ADJUSTED, so `splits` comes back too: a page plotting its own (raw) trade prices on this series
 // must divide each by the splits that happened after it.
+// Every Yahoo call goes through here, and repeats are answered from memory: a quote for 30s, an intraday series
+// for 60s, a daily history for an hour. Many open pages, or one page refreshing, then cost one Yahoo call per
+// symbol per window instead of one per request. Failures are not remembered, so the next request retries.
+// ponytail: per process; on Vercel it lives only while an instance stays warm (the CDN's s-maxage covers the rest).
+const MEMO = new Map();
 async function yahooChart(ticker, qs) {
+  const key = ticker + '?' + qs, hit = MEMO.get(key);
+  const ttl = qs.startsWith('range=1d&interval=1d') ? 30e3 : /interval=\d+m/.test(qs) ? 60e3 : 36e5;
+  if (hit && Date.now() - hit.t < ttl) return hit.v;
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
     const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?${qs}`,
       { signal: ctl.signal, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; sharecase/1.0)' } });
-    return r.ok ? await r.json() : null;
+    const v = r.ok ? await r.json() : null;
+    if (v) { MEMO.set(key, { t: Date.now(), v }); if (MEMO.size > 3000) MEMO.delete(MEMO.keys().next().value); }
+    return v;
   } catch { return null; } finally { clearTimeout(timer); }
 }
 const ist = sec => new Date((sec + 19800) * 1000).toISOString().slice(0, 10);   // Yahoo stamps sessions in UTC
+const istdt = sec => new Date((sec + 19800) * 1000).toISOString().slice(0, 16); // an intraday bar, IST, YYYY-MM-DDTHH:MM
 async function history(req, res) {
   const sym = String(req.query.hist).trim().toUpperCase();
   if (!/^[A-Z0-9][A-Z0-9&.\-]{0,19}$/.test(sym)) return res.status(400).json({ error: 'bad symbol' });
-  const now = Math.floor(Date.now() / 1000);
+  const now = (Math.floor(Date.now() / 36e5) + 1) * 3600;             // the next full hour: a stable memo key
   const from = /^\d{4}-\d\d-\d\d$/.test(String(req.query.from || '')) ? Math.floor(Date.parse(req.query.from) / 1000) : now - 365 * 86400;
-  const b = sym.replace(SERIES, '');
-  for (const ticker of [`${sym}.NS`, `${b}.NS`, `${b}.BO`]) {        // NSE first, BSE for BSE-only stocks
-    const r = (await yahooChart(ticker, `period1=${from}&period2=${now}&interval=1d&events=split`))?.chart?.result?.[0];
-    if (!r || r.meta?.currency !== 'INR') continue;
+  const b = sym.replace(SERIES, ''), us = req.query.us === '1';     // &us=1: a US listing, priced in dollars
+  // &iv=5m&rng=1d (or 15m/5d): intraday bars for a chart's 1D/1W view, instead of daily closes since `from`
+  const iv = ['5m', '15m', '30m', '60m'].includes(req.query.iv) ? req.query.iv : null, rng = req.query.rng === '5d' ? '5d' : '1d';
+  const qs = iv ? `range=${rng}&interval=${iv}` : `period1=${from}&period2=${now}&interval=1d&events=split`;
+  for (const ticker of (us ? [sym] : [`${sym}.NS`, `${b}.NS`, `${b}.BO`])) {   // NSE first, BSE for BSE-only stocks
+    const r = (await yahooChart(ticker, qs))?.chart?.result?.[0];
+    if (!r || r.meta?.currency !== (us ? 'USD' : 'INR')) continue;
     const cl = r.indicators?.quote?.[0]?.close || [], d = [], c = [];
-    (r.timestamp || []).forEach((t, i) => { if (typeof cl[i] === 'number' && cl[i] > 0) { d.push(ist(t)); c.push(Math.round(cl[i] * 100) / 100); } });
+    (r.timestamp || []).forEach((t, i) => { if (typeof cl[i] === 'number' && cl[i] > 0) { d.push(iv ? istdt(t) : ist(t)); c.push(Math.round(cl[i] * 100) / 100); } });
     if (d.length < 2) continue;
     const splits = Object.values(r.events?.splits || {}).map(x => ({ d: ist(x.date), r: x.numerator / x.denominator }));
-    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600');
+    res.setHeader('Cache-Control', iv ? 'public, max-age=60, s-maxage=60' : 'public, max-age=3600, s-maxage=3600');
     return res.status(200).json({ s: sym, ticker, d, c, splits });
   }
   return res.status(404).json({ error: 'no price history', s: sym });
+}
+
+// GET /api/price?us=AAPL,MSFT -> {prices:{AAPL:…}, prev:{…}, fx, fx_prev, missing, asof}
+// Live US prices in dollars, plus the dollar's rupee rate (Yahoo INR=X), so a page can value a US account in
+// rupees on every refresh. A quote not in USD is refused, never mixed in.
+async function usQuotes(req, res) {
+  const syms = [...new Set(String(req.query.us).split(',').map(s => s.trim().toUpperCase())
+    .filter(s => /^[A-Z][A-Z0-9.\-]{0,9}$/.test(s)))].slice(0, 30);
+  const one = async t => {
+    const m = (await yahooChart(t, 'range=1d&interval=1d'))?.chart?.result?.[0]?.meta;
+    return m && typeof m.regularMarketPrice === 'number'
+      ? { px: m.regularMarketPrice, prev: m.chartPreviousClose ?? m.previousClose ?? null, cur: m.currency,
+          day: m.regularMarketTime ? new Date((m.regularMarketTime + (m.gmtoffset || 0)) * 1000).toISOString().slice(0, 10) : null } : null;
+  };
+  const [fx, ...q] = await Promise.all([one('INR=X'), ...syms.map(one)]);
+  const prices = {}, prev = {}, day = {}, missing = [];
+  syms.forEach((s, i) => { const r = q[i]; if (!r || r.cur !== 'USD') { missing.push(s); return; }
+    prices[s] = r.px; if (r.prev) prev[s] = r.prev; if (r.day) day[s] = r.day; });
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60');
+  return res.status(200).json({ prices, prev, day, missing, fx: fx?.cur === 'INR' ? fx.px : null,
+    fx_prev: fx?.cur === 'INR' ? fx.prev : null, asof: new Date().toISOString() });
 }
 
 export default async function handler(req, res) {
@@ -119,6 +142,7 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'GET only' });
 
   if (req.query.hist) return history(req, res);
+  if (req.query.us) return usQuotes(req, res);
   const raw = String(req.query.symbols || '').trim();
   if (!raw) return res.status(400).json({ error: 'pass ?symbols=A,B,C' });
 
