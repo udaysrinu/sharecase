@@ -12,12 +12,13 @@ and kept in memory only.
 Units and the amount invested are as of the statement's month end. The NAV is refreshed from AMFI's public daily
 file (one download of every scheme's NAV, keyed by ISIN; nothing about you is sent), so the value is today's.
 
-The same statement lists every share held in every demat account, by ISIN (`equity`): the depository's own count,
-which a page can check its trade-derived holdings against (a split or bonus changes the count, not the cost).
+The same statement lists every holding in every demat account, by ISIN (`demat`): the depository's own count of
+your shares, ETFs and fund units, which a page can check its trade-derived holdings against (a split or bonus
+changes the count, not the cost).
 
-A fund held in a demat account instead (some apps buy funds that way) is on the demat pages: units and value, but
-no amount invested, so it is listed without a cost or a profit. Exchange-traded funds are left out: they are bought
-like shares and are already in the stock holdings. AMFI's scheme name says which is which.
+A fund held in a demat account instead of a folio (some apps buy funds that way) is one of those rows: units and
+value, but no amount invested, so it is listed without a cost or a profit. Exchange-traded funds are left out of the
+funds: they are bought like shares and are already in the stock holdings. AMFI's scheme name says which is which.
 
 Limits: a purchase or redemption after the statement's month end shows up with the next statement. No XIRR yet: that needs every
 purchase date, which is spread over the older monthly statements.
@@ -32,8 +33,10 @@ AMFI = 'https://portal.amfiindia.com/spages/NAVAll.txt'
 num = lambda s: float(s.replace(',', ''))
 # ISIN, then (after a folio or adviser code that moves about between months) units, NAV, amount invested, value.
 # The layout changes from month to month, so only this run of four numbers is relied on, and the Grand Total checks it.
-# a demat holding: ISIN ... closing balance, three dashes (pledged, frozen...), free balance, price, value
-DEMAT = re.compile(r'\b(IN[EF][0-9A-Z]{9})\b.*?\s[\d,]+\.\d{3}\s+--\s+--\s+--\s+([\d,]+\.\d{3})\s+([\d,]+\.\d{4})\s+([\d,]+\.\d\d)\s*$')
+# a demat holding: ISIN ... closing balance, three dashes (pledged, frozen...), free balance, price, value. The PDF
+# sometimes prints the balance and a five-digit price with no space between them ("2.00011050.1000"): three decimals
+# end the one and the next digits start the other, and balance x price == value proves the split was right.
+DEMAT = re.compile(r'\b(IN[EF][0-9A-Z]{9})\b.*?\s[\d,]+\.\d{3}\s+--\s+--\s+--\s+([\d,]+\.\d{3})\s*([\d,]+\.\d{4})\s+([\d,]+\.\d\d)\s*$')
 ROW = re.compile(r'\b(INF[0-9A-Z]{9})\b.*?\s([\d,]+\.?\d*)\s+([\d,]+\.\d+)\s+([\d,]+\.\d\d)\s+([\d,]+\.\d\d)(?=\s|$)')
 
 
@@ -64,15 +67,12 @@ def parse(text):
         raise ValueError('fund rows but no Grand Total to check them against')
     if g and (abs(sum(f['invested'] for f in funds) - num(g.group(1))) > 1 or abs(sum(f['value'] for f in funds) - num(g.group(2))) > 1):
         raise ValueError('fund rows do not add up to the statement\'s Grand Total')
-    demat, equity = [], []                                 # INF... is a fund or ETF unit, INE... a share
+    demat = []                                             # every holding in a demat account: shares, ETFs, fund units
     for line in text.splitlines():
         r = DEMAT.search(line)
         if r and abs(num(r.group(2)) * num(r.group(3)) - num(r.group(4))) < 1:
-            if r.group(1).startswith('INF'):
-                demat.append({'isin': r.group(1), 'units': num(r.group(2)), 'nav': num(r.group(3)), 'value': num(r.group(4))})
-            else:
-                equity.append({'isin': r.group(1), 'qty': num(r.group(2)), 'price': num(r.group(3))})
-    return {'as_of': f'{m.group(3)}-{m.group(2)}-{m.group(1)}', 'funds': funds, 'demat': demat, 'equity': equity}
+            demat.append({'isin': r.group(1), 'qty': num(r.group(2)), 'price': num(r.group(3)), 'value': num(r.group(4))})
+    return {'as_of': f'{m.group(3)}-{m.group(2)}-{m.group(1)}', 'funds': funds, 'demat': demat}
 
 
 def navs(isins):
@@ -121,16 +121,19 @@ def main():
     out['seen'] = sorted(seen)
     if not out.get('funds') and not out.get('demat'):
         print('no mutual funds found'); return
+    units = [f for f in out.get('demat', []) if f['isin'].startswith('INF')]      # INF... is a fund or ETF unit, INE... a share
     try:
-        live = navs({f['isin'] for f in out['funds'] + out.get('demat', [])})
+        live = navs({f['isin'] for f in out['funds'] + units})
     except Exception as e:                                           # AMFI down: keep the last NAV, say so
         live = {}; print(f'   AMFI NAV not refreshed ({e}); showing the last known NAV')
-    for f in out.pop('demat', []):                                   # sort the demat-held ones once: fund or ETF
+    listed = {f['isin'] for f in out['funds'] if f.get('demat')}
+    for f in units:                                                  # sort the demat-held units: fund or ETF
         name = live.get(f['isin'], (0, 0, ''))[2]
-        if name and not re.search(r'(?i)\bETF\b|exchange traded', name):
-            out['funds'].append({**f, 'name': name, 'amc': '', 'folio': '', 'invested': None, 'demat': True})
+        if name and not re.search(r'(?i)\bETF\b|exchange traded', name) and f['isin'] not in listed:
+            out['funds'].append({'isin': f['isin'], 'units': f['qty'], 'nav': f['price'], 'value': f['value'], 'name': name, 'amc': '',
+                                 'folio': '', 'invested': None, 'demat': True})
         elif not name:
-            print(f"   {f['isin']}: held in demat, not in AMFI's file today, left out")
+            print(f"   {f['isin']}: held in demat, not in AMFI's file today, left out of the funds")
     for f in out['funds']:
         if f['isin'] in live:
             f['nav'], f['nav_date'] = live[f['isin']][:2]
@@ -155,8 +158,11 @@ if __name__ == '__main__':
     assert parse(T.replace('INF000A01011 123/0 100.5', 'INF000A01011 DIRECT 100.5').replace('2,010.00 510.00', '2,010.00 0 .65 0 510.00'))['funds'][0]['units'] == 100.5
     assert parse(T) == {'as_of': '2026-01-31', 'funds': [{'isin': 'INF000A01011', 'name': 'Acme Flexi Fund - Direct Plan',
         'amc': 'Acme Mutual Fund', 'folio': '123/0', 'units': 100.5, 'nav': 20.0, 'invested': 1500.0, 'value': 2010.0}],
-        'demat': [{'isin': 'INF000B01019', 'units': 10.0, 'nav': 20.0, 'value': 200.0}], 'equity': []}, parse(T)
-    assert parse(T + 'INE000A01018 12.000 -- -- -- 12.000 50.0000 600.00\n')['equity'] == [{'isin': 'INE000A01018', 'qty': 12.0, 'price': 50.0}]
+        'demat': [{'isin': 'INF000B01019', 'qty': 10.0, 'price': 20.0, 'value': 200.0}]}, parse(T)
+    held = lambda extra: [(d['isin'], d['qty'], d['price']) for d in parse(T + extra)['demat'][1:]]
+    assert held('INE000A01018 12.000 -- -- -- 12.000 50.0000 600.00\n') == [('INE000A01018', 12.0, 50.0)]
+    assert held('INE000A01018 2.000 -- -- -- 2.00011050.1000 22,100.20\n') == [('INE000A01018', 2.0, 11050.1)]
+    assert held('INE000A01018 SHARES -- -- -- -- -- 1587.0000 0.00\n') == []                         # a row with no balance is not a holding
     try: parse(T.replace('Grand Total 1,500.00', 'Grand Total 1,600.00')); raise SystemExit('a wrong total was accepted')
     except ValueError: pass
     main()

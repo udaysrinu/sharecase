@@ -81,16 +81,18 @@ CHARGES = (('brokerage', 'taxablevalueofsupply(brokerage)'), ('exchange', 'excha
 squash = lambda l: re.sub(r'^[\d¹²³⁴⁵⁶⁷⁸⁹⁰]+', '', re.sub(r'\s+', '', l)).lower()   # and footnote marks in front
 
 
-def _symbol(desc):
-    """'ACME-EQ' -> ACME; 'ACME-BE' -> ACME-BE (the tradebook keeps non-EQ series);
-    'ACME - A' (2022, BSE group) -> ACME."""
+def _symbol(desc, ex='NSE'):
+    """'ACME-EQ' -> ACME; 'ACME-BE' -> ACME-BE (on NSE a series other than EQ is kept: it says how the share trades).
+    On BSE the suffix is the exchange's GROUP (A, B, T, X, XT...), a label BSE puts on the company and never part of
+    its symbol: 'ACME-A' -> ACME, as 'ACME - A' in the 2022 layout already was. Left on, the same share bought on NSE
+    and sold on BSE looked like two stocks. Checked against every BSE fill that a tradebook export also had."""
     desc = desc.strip().rstrip('-').strip()
     if ' - ' in desc:
         return desc.split(' - ', 1)[0].strip()
     m = re.match(r'^(.+?)-([A-Z0-9]{1,2})$', desc)
     if not m:
         return desc
-    return m.group(1) if m.group(2) == 'EQ' else desc
+    return m.group(1) if (m.group(2) == 'EQ' or ex == 'BSE') else desc
 
 
 def _decimals(tok):
@@ -148,7 +150,7 @@ def parse(text):
             else:                                         # older: gross rate, [brokerage/unit], net rate, [close], total
                 price = abs(num(nums[0]))
                 brok = abs(price * float(q) - total)
-            trades.append({'s': _symbol(desc), 'd': day, 't': 'buy' if side == 'B' else 'sell', 'q': float(q),
+            trades.append({'s': _symbol(desc, ex), 'd': day, 't': 'buy' if side == 'B' else 'sell', 'q': float(q),
                            'p': price, 'id': tid, 'x': ex, 'tm': f'{day}T{ttime}', 'isin': isin, 'oid': oid,
                            'brokerage': brok, 'value': total})
             continue

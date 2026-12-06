@@ -40,8 +40,11 @@ async function boot() {
   postMessage({ type: 'boot', step: 'Loading the PDF reader' });
   const micropip = py.pyimport('micropip');
   // deps=False: pdfplumber also lists pypdfium2 (page images), which has no browser build and is not used here
-  for (const w of WHEELS) await micropip.install.callKwargs(w, { deps: false });
-  await micropip.install.callKwargs(`${self.ORIGIN}/py/inboxkit-0.3.11-py3-none-any.whl`, { deps: false });
+  // a download that fails once is tried twice more before the run is given up (seen: one dropped fetch on a slow link)
+  const get = async what => { for (let i = 0; ; i++) { try { return await micropip.install.callKwargs(what, { deps: false }); }
+    catch (e) { if (i >= 2) throw e; await new Promise(r => setTimeout(r, 1500 * (i + 1))); } } };
+  for (const w of WHEELS) await get(w);
+  await get(`${self.ORIGIN}/py/inboxkit-0.3.11-py3-none-any.whl`);
   await py.loadPackage(['charset-normalizer']);
   py.FS.mkdirTree('/app');
   for (const f of FILES) {

@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>sharecase — shareable stock baskets, sized to your capital</title>
-<meta name="description" content="Someone shares a stock basket; you get your own buy list. Weights travel, share counts don't. Runs in your browser — no account, nothing uploaded; only stock symbols go to this app's own /api/price.">
+<title>sharecase — your portfolio from your own mail, and shareable stock baskets</title>
+<meta name="description" content="Connect Gmail and see your stocks, mutual funds and US stocks in one dashboard, read from your broker's own emails inside your browser. No account, nothing uploaded. Also: shareable stock baskets sized to your capital.">
 <style>
 /* ---------- type: Gloock (display, one weight) + Figtree (everything else), self-hosted, OFL ---------- */
 @font-face{font-family:'Gloock';src:url(fonts/gloock-latin-ext.woff2)format('woff2');font-weight:400;font-display:swap;unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
@@ -143,14 +143,17 @@ a.lnk:hover b{text-decoration:underline}
   .lrow{grid-template-columns:1fr}
   h2{margin-top:56px}}
 @media(max-width:620px){.hero{padding-top:16px}.hero .lede{font-size:1.0625rem}}
+.bt{margin-left:6px;padding:1px 6px;border:1px solid var(--goldline);background:var(--goldbg);color:var(--gold);border-radius:999px;font:600 .625rem/1.5 var(--ui);letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}
+h2 .bt{font-size:.6875rem}
 </style></head><body>
 <div class="ftbar"><nav class="ftnav" aria-label="Main">
 <a href="index.html" class="brand">sharecase</a>
 <a href="dashboard.html" data-p="dashboard.html"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Dashboard</a>
 <details class="ftmore"><summary>More</summary><div class="ftmenu">
-<a href="basket.html" data-p="basket.html">Basket workbench</a>
+<a href="connect.html" data-p="connect.html">Connect Gmail <small class="bt">Beta</small></a>
+<a href="basket.html" data-p="basket.html">Basket workbench <small class="bt">Beta</small></a>
 <a href="friends.html" data-p="friends.html">Guide to a shared basket</a>
-<a href="onboarding.html" data-p="onboarding.html">One-click ordering setup</a>
+<a href="onboarding.html" data-p="onboarding.html">One-click ordering setup <small class="bt">Beta</small></a>
 <a href="method.html" data-p="method.html">Method</a>
 </div></details></nav></div>
 <script>(function(){var f=location.pathname.split('/').pop()||'index.html';
@@ -159,19 +162,42 @@ document.querySelectorAll('.ftnav a[data-p]').forEach(function(a){
 <div class="wrap"><main class="doc">
 
 <header class="hero">
-<h1>Someone shares a basket. You get your own buy list.</h1>
-<p class="lede">A basket is a list of stocks and <b>target percentages</b>, not share counts.
-Type what you want to invest and sharecase turns those percentages into exact whole-share
-orders at <b>your</b> capital, not theirs.</p>
+<h1>Your portfolio, read from your own mail.</h1>
+<p class="lede">Your broker and your depository already email you everything a portfolio tracker needs.
+Connect Gmail and sharecase reads those emails <b>inside your browser</b>: every trade, your mutual
+funds, your US stocks. You get what you hold, what you booked and today's move in one dashboard.</p>
+<div class="actions">
+  <a class="np" href="connect.html">Connect Gmail</a>
+  <a class="np ghost" href="dashboard.html">Open the dashboard</a>
+</div>
+<p class="smallprint">Beta. No account, nothing uploaded: your mail goes from Google to this browser tab, and this
+site's server is asked only for prices. Not investment advice.</p>
+</header>
+
+<h2>What it reads</h2>
+<div class="lim">
+  <div class="lrow"><b>Zerodha Kite</b>
+    <p>Stocks: every trade, from Kite's contract-note emails. Holdings and booked profit follow from the trades.</p></div>
+  <div class="lrow"><b>Mutual funds</b>
+    <p>Funds bought on any app (Groww, Coin, Kuvera, the fund house itself), from CDSL's monthly statement,
+       valued at today's NAV.</p></div>
+  <div class="lrow"><b>INDmoney</b>
+    <p>US stocks, from its order and deposit emails, in dollars and rupees.</p></div>
+</div>
+<p class="smallprint">Not yet: stocks at other brokers, NPS, EPF and dividends. No Gmail? The dashboard also takes a
+tradebook or a holdings file you drop in.</p>
+
+<h2>Baskets <small class="bt">Beta</small></h2>
+<p class="punch"><b>Someone shares a basket. You get your own buy list.</b> A basket is a list of stocks and
+<b>target percentages</b>, not share counts. Type what you want to invest and sharecase turns those percentages
+into exact whole-share orders at <b>your</b> capital, not theirs. Placing them in Kite with one click needs your own
+Kite key; until then you copy the orders across.</p>
 <div class="actions">
   <a class="np" href="basket.html">Open the workbench</a>
   <a class="np ghost" href="friends.html">New to this? Read the 2-minute guide</a>
 </div>
-<p class="smallprint">Runs in your browser. No account. Nothing uploaded: only stock symbols go to this
-app's own <span class="mono">/api/price</span>. Not investment advice.</p>
-</header>
 
-<h2>How it works</h2>
+<h2>How a basket works</h2>
 <div class="steps">
   <div class="step">
     <span class="n">1</span>
@@ -193,7 +219,7 @@ app's own <span class="mono">/api/price</span>. Not investment advice.</p>
   </div>
 </div>
 
-<h2>The idea</h2>
+<h2>The idea behind a basket</h2>
 <div class="cmp">
   <div>
     <div class="cap">You invest</div><div class="amt mono">₹4,00,000</div>
@@ -223,7 +249,7 @@ app's own <span class="mono">/api/price</span>. Not investment advice.</p>
   <span class="mono">₹9,290</span> it stops you instead of quietly dropping TCS.
   <span class="note">(Illustrative prices.)</span></p>
 
-<h2>What it will not do</h2>
+<h2>What the workbench will not do</h2>
 <div class="lim">
   <div class="lrow"><b>Send your holdings anywhere</b>
     <p>Live prices come from this app's own <span class="mono">/api/price</span>, and only stock
@@ -240,9 +266,9 @@ app's own <span class="mono">/api/price</span>. Not investment advice.</p>
 <h2>Also here</h2>
 <div class="also">
   <a class="lrow lnk" href="dashboard.html"><b>Dashboard</b>
-    <p>Drop a broker tradebook in for FIFO-matched realised P&amp;L, an equity curve, basket
-       concentration, and a “what if I never sold” counterfactual.</p></a>
-  <a class="lrow lnk" href="onboarding.html"><b>One-click ordering</b>
+    <p>Your whole account on one page: holdings, the day's movers, booked profit month by month, and a
+       “what if I never sold” counterfactual. From your Gmail, or from a tradebook you drop in.</p></a>
+  <a class="lrow lnk" href="onboarding.html"><b>One-click ordering <small class="bt">Beta</small></b>
     <p>Optional, free, about five minutes. Lets the workbench hand a whole basket to Kite
        pre-filled instead of you typing each order.</p></a>
 </div>

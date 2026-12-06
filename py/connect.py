@@ -22,6 +22,9 @@ import inboxkit.pdf as _pdf
 import inboxkit.secrets as _secrets
 import inboxkit.passwords as _pw
 
+# Bump when a reader's answer for the SAME mail changes (a parser fix). What a browser stored under an older number
+# is then read again from the mail, because a mail already stored is otherwise never opened twice.
+VERSION = 2
 API = str(js.GMAIL)                                # Gmail's REST API (a local stand-in under test, see the worker)
 STATE = {'token': '', 'pan': '', 'custom': [], 'mails': 0}
 
@@ -102,8 +105,15 @@ def _read(data, pw):
         return '\n'.join(pg.extract_text() or '' for pg in p.pages)
 
 
+def _wrong_password(e):
+    """Did the PDF library refuse the password (and not, say, choke on a broken file)? It wraps its own errors, so
+    the answer is in what it wrapped."""
+    return any(type(x).__name__ == 'PDFPasswordIncorrect' for x in (e, e.__context__, e.__cause__, *e.args) if x is not None)
+
+
 def _locked(data):
-    """A genuine statement is always password-protected; one that opens with no password did not come from the sender."""
+    """A genuine statement is always password-protected; one that opens with no password did not come from the sender.
+    A file too broken to open is passed on as locked: reading it is where that gets reported."""
     import pdfplumber
     try:
         with pdfplumber.open(io.BytesIO(bytes(data)), password='') as p:
@@ -114,13 +124,15 @@ def _locked(data):
 
 
 def _decrypt(self, data, hints):
-    for pw in list(STATE['custom']) + _pw.candidates(hints):
+    for pw in [''] + list(STATE['custom']) + _pw.candidates(hints):
         try:
             out = _Opened(data)
             out.text = _read(data, pw)
             return out
-        except Exception:
-            continue
+        except Exception as e:
+            if not _wrong_password(e):            # a broken PDF: no password will help, so do not ask for one
+                what = type(e.args[0]).__name__ if e.args and isinstance(e.args[0], Exception) else type(e).__name__
+                raise _pdf.PdfDecryptError(f'this PDF could not be read ({what})') from e
     raise _pdf.PdfDecryptError('NEEDS_PASSWORD: none of the passwords tried opens this PDF')
 
 
@@ -160,13 +172,31 @@ mf.navs, us.ticker, us.last = _navs, _ticker, _last
 
 HERE = os.path.dirname(os.path.abspath(cn.__file__))
 FILES = ('_contract_notes.json', '_contract_notes_refused.json', '_mutual_funds.json', '_us_stocks.json')
-SOURCES = (('contract notes', lambda: cn.fetch()), ('mutual funds', mf.main), ('US stocks', us.main))
+FIRST_YEAR = 2010                                     # the broker's first year: no contract note is older
+
+
+def _contract_notes():
+    """Every contract note. The first time, a year at a time, oldest first, each year saved before the next is asked
+    for: a sign-in that runs out part-way (it lasts an hour) keeps the years already read. After that the reader's
+    own rule applies: only what is newer than the last note it has."""
+    store = os.path.join(HERE, '_contract_notes.json')
+    if os.path.exists(store) and json.load(open(store)):
+        return cn.fetch()
+    import datetime
+    for y in range(FIRST_YEAR, datetime.date.today().year + 1):
+        cn.fetch(since=f'{y}-01-01', until=f'{y + 1}-01-03')        # two days past the year's end: Gmail cuts days in its own time zone
+
+
+SOURCES = (('contract notes', _contract_notes), ('mutual funds', mf.main), ('US stocks', us.main))
 
 
 def run(state_json):
     """One pass over the mailbox. `files` in is what the last pass stored, so only new mail is downloaded; `files` out
-    replaces it. A source that fails says why and the others still run."""
+    replaces it. A source that fails says why and the others still run. When Google stops accepting the sign-in the
+    pass ends there and returns what it has (`expired`), so nothing already read is lost."""
     s = json.loads(state_json)
+    if s.get('v') != VERSION:
+        s['files'] = {}
     STATE.update(token=s['token'], pan=s.get('pan', ''), custom=list(s.get('custom', [])), mails=0)
     for name in FILES:
         path = os.path.join(HERE, name)
@@ -182,15 +212,17 @@ def run(state_json):
     mp = os.path.join(HERE, '_mutual_funds.json')
     if STATE['custom'] and os.path.exists(mp):       # the statement reader remembers every mail it has looked at: look again
         m = json.load(open(mp)); m.pop('seen', None); json.dump(m, open(mp, 'w'))
-    errors, said = {}, {}
+    errors, said, expired = {}, {}, False
     for label, fn in SOURCES:
+        if expired:
+            break
         js.stage(label)
         buf, old = io.StringIO(), sys.stdout
         sys.stdout = buf
         try:
             fn()
         except SignInExpired:
-            raise
+            expired = True
         except SystemExit as e:
             errors[label] = str(e) if e.code not in (0, None) else ''
         except Exception as e:
@@ -201,4 +233,4 @@ def run(state_json):
     files = {n: open(os.path.join(HERE, n)).read() for n in FILES if os.path.exists(os.path.join(HERE, n))}
     need = 'NEEDS_PASSWORD' in files.get('_contract_notes_refused.json', '') or any('NEEDS_PASSWORD' in v for v in said.values())
     return json.dumps({'files': files, 'errors': {k: v for k, v in errors.items() if v}, 'said': said, 'needs_password': need,
-                       'mails': STATE['mails']})
+                       'mails': STATE['mails'], 'v': VERSION, 'expired': expired})

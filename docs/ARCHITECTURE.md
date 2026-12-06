@@ -1,10 +1,12 @@
 # How sharecase works
 
-sharecase is a set of static HTML pages and one serverless function. It has no build step, database,
-accounts or telemetry. Every number is calculated in your browser from files you give it, and the
-server only fetches stock prices.
+sharecase is a set of static HTML pages and three small serverless functions. It has no build step, database,
+accounts or telemetry. Every number is calculated in your browser from your own data, and the
+server only fetches prices.
 
-The pages get your trades in one of two ways:
+The pages get your trades in one of three ways:
+- **On the public site, from your Gmail** (Beta): `connect.html` reads your broker's and depository's emails
+  inside your browser tab (section 7).
 - **On the public site,** from files you upload: a Console tradebook and a holdings file.
 - **On your own machine,** from [Netfolio](https://github.com/udaysrinu/netfolio), which reads your
   broker's contract notes from Gmail and serves the result to these same pages on `localhost`.
@@ -37,6 +39,10 @@ switch, and your Kite **API key**. The key is public by design. These pages neve
 - It returns a symbol as missing rather than guessing a price.
 - `?symbols=` (up to 60): last price and previous close, series suffix stripped, cached 60 s.
   `?hist=SYM&from=`: daily closes and split events, NSE first, then BSE, cached 1 h.
+  `?us=`: US quotes in dollars with the dollar's rupee rate. `?find=`: the US ticker for a company name.
+  `?splits=SYM,…&from=`: every split and bonus since a date, as the factor the share count was multiplied by.
+- `api/nav.js`: today's NAV for mutual funds by ISIN, from AMFI's public daily file.
+- `api/config.js`: the Google client id for Connect Gmail, from the deployment's settings (`GOOGLE_CLIENT_ID`).
 
 ## 4. Inside the Dashboard
 
@@ -76,8 +82,35 @@ pages' own JavaScript and require both to agree to the rupee.
   trade. Netfolio checks who signed each note and that its sums hold, then rebuilds `live.json`.
   The Dashboard re-reads it every 30 seconds.
 
-## 7. Security
+## 7. Connect Gmail
+
+`connect.html` fills the Dashboard from the visitor's own mail, read inside their browser tab.
+
+- **Sign-in.** Google's token client (a popup), or Google's own page with a return to `connect.html` when the
+  browser blocks popups. Either way the page gets a read-only Gmail token that lasts about an hour and is never
+  stored. On the return path a one-time `state` kept in the tab must match, so a link someone else made cannot
+  hand the page their token.
+- **Reading.** `connect-worker.js` is a Web Worker that loads Python (Pyodide) and runs NetFolio's own readers from
+  `py/`: `contract_notes.py`, `mutual_funds.py`, `us_stocks.py`, on inboxkit. `py/connect.py` swaps only what a
+  browser does differently: Gmail calls go through the token, pdfplumber opens the locked PDFs, the PAN lives in
+  memory, NAVs and US quotes come from this site's `/api`. The readers keep their checks: Google's DKIM and DMARC
+  verdict on the sender, a password-locked PDF, sums that add up. A PDF the PAN does not open asks for its password.
+- **Storage.** The readers' own JSON files, in `localStorage` under `sc_connect`, with the version of the readers
+  that wrote them. A later read downloads only new mail; a newer reader version reads everything again.
+- **The Dashboard.** With no `live.json`, `dashboard.html` builds its data from `sc_connect` (`connectText`): trades
+  filed by ISIN, restated for splits and bonuses, FIFO, then the depository's share count as the check. It records
+  where that count differs from the trades and which sales have no purchase, and the page shows both.
+- **Tests** (NetFolio repo): `test_connect.mjs` walks all of this in a headless Chrome against a made-up mailbox,
+  `--holdings` compares the result on real data with the Mac pipeline's, `check_live.mjs` checks a deployment.
+
+## 8. Security
 - Basket files come from other people, so they're untrusted.
   - Symbols are validated where data comes in: A–Z, 0–9 and `& . -` only.
   - Basket names and other free text are escaped wherever they're shown.
 - The one CDN script (SheetJS) is pinned with Subresource Integrity.
+- Connect Gmail: the Gmail token goes to Google's API and nowhere else. Only a page on `localhost` can point the
+  readers at a stand-in mailbox (the tests do). The PAN and any PDF password stay in the tab's memory. What is
+  stored is the parsed result, in that browser.
+- Connect Gmail runs code from three places: this site, jsDelivr (Pyodide, a pinned version) and PyPI (the PDF
+  reader, pinned versions). A worker's module import cannot carry Subresource Integrity, so those two hosts are
+  trusted; serving the files from this site would remove them from the list.

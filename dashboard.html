@@ -861,7 +861,7 @@ function basketStats(H){const B=(DATA&&DATA._baskets)||{};
     names=JSON.parse(localStorage.getItem('sc_basket_names')||'{}');
     Object.entries((map&&map.batches)||{}).forEach(([k,b])=>{tagOf[names[b.tag||k]||b.label||b.tag||k]=b.tag||k;}); }catch(e){}
   const byg={};H.forEach(h=>(byg[h.grp]=byg[h.grp]||[]).push(h));
-  return groupList(H).filter(g=>byg[g]).map(g=>{const L=byg[g].sort((x,y)=>x.pnl-y.pnl), X=B[tagOf[g]]||{},
+  return groupList(H).filter(g=>byg[g]).map(g=>{const L=byg[g].sort((x,y)=>x.pnl-y.pnl), X=B[tagOf[g]]||B[g]||{},   // by its tag, or (no basket file) by its own name
       inv=L.reduce((t,h)=>t+h.q*h.avg,0), val=L.reduce((t,h)=>t+h.q*h.ltp,0), pnl=val-inv, day=L.reduce((t,h)=>t+(h.dpnl||0),0),
       bk=X.realised||0, dv=X.dividends||0, tt=pnl+bk+dv,
       // Money put in = what you paid for every buy minus what every sale returned = cost of what is held minus
@@ -880,7 +880,7 @@ function groupedHoldings(H){const tot=H.reduce((t,h)=>t+h.q*h.ltp,0)||1, B=(DATA
     return `<details class="bk"><summary><span class="bk-n"><i class="sw" style="background:${gByName[g]}"></i><span>${escH(g)}<small>${L.length} stocks · ${(val/tot*100).toFixed(0)}% of total</small></span></span>
       <span class="bk-c"><small>Worth</small>${M(val)}</span><span class="bk-c bk-inv"><small>Invested</small>${M(inv)}</span>
       <span class="bk-c ${cls(pnl)}"><small>Unrealised</small>${M(pnl)}</span><span class="bk-c ${cls(bk)}"><small>Booked</small>${M(bk)}</span>
-      <span class="bk-c"><small>Dividends</small>${M(dv)}</span><span class="bk-c ${cls(tt)}" title="Total ÷ money put in (${Mfull(Math.round(put))})"><small>Total</small><span>${M(tt)} <span class="dim">${totPct}</span></span></span>
+      <span class="bk-c"><small>Dividends</small>${X.dividends==null?'—':M(dv)}</span><span class="bk-c ${cls(tt)}" title="Total ÷ money put in (${Mfull(Math.round(put))})"><small>Total</small><span>${M(tt)} <span class="dim">${totPct}</span></span></span>
       <span class="bk-c ${cls(day)}"><small>${DAYW}</small>${pctOf(day,val-day)}</span>${W.length?`<span class="bk-w">${W.map(w=>`<span class="${w.gap>0?'neg':'pos'}">${escH(wTxt(w))}</span>`).join('')}</span>`:''}</summary>
       <div class="tscroll"><table class="mv" data-sort-key="bk|${escH(g)}"><thead><tr><th>Stock</th><th class="r w">Shares</th><th class="r w">Avg</th><th class="r w">Price</th><th class="r">${DAYW}</th><th class="r">Unrealised</th><th class="r">Return</th><th class="r">Booked</th><th class="r w">Dividends</th><th class="r">Total</th></tr></thead><tbody>${
       L.map(h=>{const z=sx(h.s), b=z.realised||0, d=z.dividends||0, rp=(h.ltp-h.avg)/h.avg*100;
@@ -1047,7 +1047,7 @@ function renderHoldings(d){const el=document.getElementById('pg-holdings'), A=ac
     ${cell('Total P&amp;L',sgM(tot),`unrealised ${M(A.ind.unreal)} · booked ${M(A.ind.booked)}${A.ind.divs?` · dividends ${M(A.ind.divs)}`:''}`,cls(tot))}</dl>`;
   const body=!H.length?'<div class="note" id="sec-holdings-basket" style="margin-top:24px">No holdings are loaded. A tradebook says what you did; a holdings file says what you own. Import one from More.</div>'
     :`<div id="sec-holdings-basket"><div class="bktools"><input id="bkfilter" class="qin" type="search" placeholder="Filter stocks" aria-label="Filter stocks in the baskets" value="${escH(BKQ)}">
-       <button type="button" class="fbtn" data-bkall="1">Expand all</button><button type="button" class="fbtn" data-bkall="0">Collapse all</button></div>${groupedHoldings(H)}</div>
+       <button type="button" class="fbtn" data-bkall="1">Expand all</button><button type="button" class="fbtn" data-bkall="0">Collapse all</button></div>${groupedHoldings(H)}${countNotes(d)}</div>
     <details class="bk ms ana"><summary><span class="bk-n"><span>Analysis<small>allocation and concentration</small></span></span></summary>
     <h2>Allocation<small>one tile per holding, sized by worth</small></h2><div class="panel" id="allocwrap">${allocBar(H)}</div>
     <h2>Concentration<small>by basket</small></h2><div class="panel">${concBar(d.groups)}<div class="note">Length shows each basket's share.${d.groups.length?` Largest: <b>${escH(d.groups[0].g)}</b> at ${(d.groups[0].val/(d.mkt||1)*100).toFixed(0)}%.`:''}</div></div>
@@ -1055,6 +1055,19 @@ function renderHoldings(d){const el=document.getElementById('pg-holdings'), A=ac
     <div id="sec-holdings-top">${topMovers(d)}${topHoldings(d)}</div>`;
   el.innerHTML=head+body+(hasMF(d)?`<div id="sec-holdings-mf">${mutualFunds(d)}</div>`:'')+(d._nps?`<div id="sec-holdings-nps">${pension(d)}</div>`:'')+(hasUS(d)?`<div id="sec-holdings-us">${usStocks(d)}</div>`:'');
   bindAllocTips(); if(BKQ) applyBkFilter();}
+// A connected Gmail: say where the share count is the depository's and not what the trades add up to, and what the
+// depository holds that the trades never bought. Shown, because a count that silently differs looks like a bug.
+function countNotes(d){const c=d._cn; if(!c) return ''; const out=[], L=Array.isArray(c.differ)?c.differ:[];
+  if(L.length) out.push(`The depository's statement to ${fmtDate(String(c.asof))} counts a different number of shares than your trades leave for ${
+    L.map(([s,n,q])=>`<b>${escH(s)}</b> (${Q(+n)}, where your trades leave ${Q(+q)})`).join(', ')}. The count shown is the depository's and the cost is what your trades paid. A bonus, split or demerger that the price service does not list usually explains it.`);
+  const G=Array.isArray(c.gone)?c.gone:[];
+  if(G.length) out.push(`Not shown: ${G.map(([s,q])=>`<b>${escH(s)}</b> (your trades leave ${Q(+q)})`).join(', ')}. The depository's statement to ${fmtDate(String(c.asof))} holds none: shares leave without a sale through a transfer, a buyback or a merger.`);
+  if(c.unseen>0) out.push(`The depository also lists ${+c.unseen} holding${c.unseen>1?'s':''} that your contract notes never bought: an allotment, a transfer in or a demerger. ${c.unseen>1?'They are':'It is'} not shown here.`);
+  if(c.dropped>0) out.push(`${+c.dropped} trade${c.dropped>1?'s':''} in your contract notes ${c.dropped>1?'have':'has'} a symbol this page cannot show, and ${c.dropped>1?'were':'was'} left out.`);
+  return out.map(x=>`<div class="note">${x}</div>`).join('');}
+// ...and which sales have no purchase to set against them, so their profit is in no total.
+function uncostedNote(d){const L=d._cn&&Array.isArray(d._cn.uncosted)?d._cn.uncosted:[]; if(!L.length) return '';
+  return `<div class="note">Not counted in Booked: ${L.map(([s,q])=>`<b>${escH(s)}</b> (${Q(+q)} share${+q===1?'':'s'})`).join(', ')} sold with no purchase in your contract notes. Shares come without a purchase from an IPO allotment, a rights entitlement or a demerger, or from before your first contract note, so there is no cost to set the sale against.</div>`;}
 function applyBkFilter(){const q=BKQ.trim().toLowerCase();
   document.querySelectorAll('#pg-holdings details.bk:not(.ana)').forEach(b=>{let n=0;
     b.querySelectorAll('tbody tr').forEach(tr=>{const hit=!q||(tr.querySelector('.sym')||tr).textContent.toLowerCase().includes(q); tr.hidden=!hit; if(hit)n++;});
@@ -1072,7 +1085,7 @@ function renderPnl(d){const el=document.getElementById('pg-pnl'), all=d.roundtri
     ${cell('Booked, all time',sgM(d.cum_realized),'every sale, matched to its oldest shares',cls(d.cum_realized))}
     ${cell(fyName(fyNow()),sgM(fyP),'booked this financial year',cls(fyP))}
     ${cell('Win rate',d.wr+'%',`${d.nwin} sales won, ${d.nloss} lost`)}
-    ${cell('Profit factor',d.pf,'profit on winners ÷ loss on losers')}</dl>${fyChips(years,PNL_FY,'data-pfy')}`
+    ${cell('Profit factor',d.pf,'profit on winners ÷ loss on losers')}</dl>${uncostedNote(d)}${fyChips(years,PNL_FY,'data-pfy')}`
     +part('months','Months',fy,pnlMonths(d,rts))+part('stocks','By stock',fy,pnlStocks(d,rts))+part('trades','Trades',fy,pnlTrades(rts))
     +part('neversold','Never sold','what the shares you sold would be worth today','<div id="neversold"></div>')+part('winrate','Win rate','every year',pnlStory(d));
   renderNeverSold(d);
@@ -1425,7 +1438,7 @@ async function openStock(sym,opt){
   if(!j||!j.d){ el.innerHTML=`<div class="note">No price history for ${escH(k)} (Yahoo has no NSE or BSE series under that name), so the chart and the what-if can’t be drawn. The trades below are complete.</div>`; facts(ltp,'<dd>—</dd><small>no price history</small>'); return; }
   const now=ltp!=null?ltp:j.c[j.c.length-1];
   // a trade before a split is drawn at price ÷ (splits after it), and its share count × the same
-  const adj=dt=>j.splits.filter(x=>x.d>dt).reduce((a,x)=>a*x.r,1);
+  const adj=DATA._restated?()=>1:dt=>j.splits.filter(x=>x.d>dt).reduce((a,x)=>a*x.r,1);   // restated trades are already in today's shares
   const soldQ=sells.reduce((a,t)=>a+t.qty*adj(t.date),0), soldFor=sells.reduce((a,t)=>a+t.qty*t.price,0), kept=soldQ*now, gap=kept-soldFor;
   const sd=Object.values(days).filter(r=>r.type==='sell'&&!r.ca).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
   const nS=sd.length, plural=n=>n===1?'':'s';
@@ -1606,7 +1619,7 @@ async function livePrices(rows){
 // SECURITY: uploaded files (and a friend's shared file) are untrusted. Symbols are interpolated into
 // HTML all over this page, so a row whose symbol is not an exchange symbol is rejected here, once,
 // instead of trusting every template to escape it. NSE/BSE symbols are A-Z 0-9 & . - only (M&M,
-// BAJAJ-AUTO, STLTECH-BE). Rejected rows are counted and shown, never silently dropped from totals.
+// BAJAJ-AUTO, ACME-BE). Rejected rows are counted and shown, never silently dropped from totals.
 const SYMOK=x=>/^[A-Z0-9][A-Z0-9&.\-]{0,24}$/.test(String(x));
 function buildData(trades,holdings,pre,stamp){
   const t0=(trades||[]).length, h0=(holdings||[]).length;
@@ -1861,23 +1874,75 @@ function handleFile(file){
 const LJ={etag:null,text:null,r:null,raw:null}; let LASTSIG=null;
 // CONNECTED GMAIL (connect.html): what the in-browser readers stored, shaped like a live.json so it takes the same
 // path. Trades come from the contract notes. Holdings are what FIFO leaves open, at their real cost; where the
-// depository's statement lists the same ISIN and nothing was traded since, its share count is used instead,
-// because a split or bonus changes how many shares there are without changing what they cost.
+// depository's statement counts the stock, its share count is the one shown, because a bonus, split or demerger
+// changes how many shares there are without changing what they cost.
 const connected=()=>{try{const c=JSON.parse(localStorage.getItem('sc_connect')||'null'); return c&&c.files?c:null;}catch(_){return null;}};
-function connectText(C){const J=n=>{try{return JSON.parse(C.files[n]||'null')}catch(_){return null}};
-  const notes=J('_contract_notes.json')||{}, mf=J('_mutual_funds.json'), us=J('_us_stocks.json'), trades=[], isin={};
-  Object.values(notes).forEach(n=>(n.trades||[]).forEach(t=>{ if(!SYMOK(t.s)) return;
-    trades.push({sym:t.s,date:t.d,time:t.tm||t.d,type:t.t==='buy'?'buy':'sell',qty:+t.q,price:+t.p}); isin[t.s]=t.isin;}));
-  const {openLots}=fifoJS(trades.map(t=>({...t}))), held={}, asof=(mf&&mf.as_of)||'';
-  ((mf&&mf.equity)||[]).forEach(e=>held[e.isin]=(held[e.isin]||0)+e.qty);
-  const holdings=[];
-  for(const s in openLots){const L=openLots[s], q=L.reduce((a,l)=>a+l[0],0), cost=L.reduce((a,l)=>a+l[0]*l[1],0); if(q<=1e-9) continue;
-    const st=held[isin[s]], qty=st>0&&!trades.some(t=>t.sym===s&&t.date>asof)?st:q;
-    holdings.push({s,q:qty,avg:cost/qty,grp:'My stocks'});}
-  if(mf) delete mf.equity;
-  const last=trades.reduce((a,t)=>t.date>a?t.date:a,'');
-  return JSON.stringify({holdings,_trades:trades,_mf:mf&&mf.funds&&mf.funds.length?mf:null,_us:us&&us.rows&&us.rows.length?us:null,
-    asof:last,tradebook_last:last,_connected:C.at});}
+// SPLITS AND BONUSES. A contract note counts shares as they were on its day. A 1:1 bonus or a 1:2 split later doubles
+// them, so a buy of 20 can face a sale of 40. Trades before such a day are restated in today's shares (more of them,
+// each costing less): the buy then meets its sale, and what is left matches the depository's count. A trade ON the
+// day is already in the new shares. The events come from the price service and are kept a week in this browser (a
+// day, when the service knew nothing about a stock).
+const restate=(trades,ev)=>trades.map(t=>{const f=(ev[t.sym]||[]).reduce((a,x)=>t.date<x.d?a*x.r:a,1); return f===1?t:{...t,qty:t.qty*f,price:t.price/f};});
+async function splitEvents(syms,from){let K={}; try{K=JSON.parse(localStorage.getItem('sc_splits')||'{}')||{};}catch(_){}
+  const now=Date.now(), need=syms.filter(s=>!K[s]||!(now<K[s].until)||K[s].from>from);
+  for(let i=0;i<need.length;i+=50){const part=need.slice(i,i+50);
+    try{const r=await fetch('/api/price?splits='+encodeURIComponent(part.join(','))+'&from='+from); if(!r.ok) continue; const j=await r.json();
+      part.forEach(s=>{ if(j.splits&&Array.isArray(j.splits[s])) K[s]={from,until:now+6048e5,ev:j.splits[s]};
+        else if((j.missing||[]).includes(s)) K[s]={from,until:now+864e5,ev:[]}; });
+    }catch(_){} }
+  if(need.length) try{localStorage.setItem('sc_splits',JSON.stringify(K));}catch(_){}
+  return {known:syms.every(s=>K[s]&&Array.isArray(K[s].ev)),
+    ev:Object.fromEntries(syms.map(s=>[s,((K[s]&&Array.isArray(K[s].ev))?K[s].ev:[]).filter(x=>x&&typeof x.d==='string'&&x.r>0&&isFinite(x.r))]))};}
+let CONN={key:'',text:''};
+async function connectText(C){const key=C.at+'|'+new Date().toDateString(); if(CONN.key===key) return CONN.text;   // rebuilt when the mail is re-read, and once a day
+  const J=n=>{try{return JSON.parse(C.files[n]||'null')}catch(_){return null}};
+  const notes=J('_contract_notes.json')||{}, mf=J('_mutual_funds.json'), us=J('_us_stocks.json');
+  // A stock is its ISIN, not its symbol: the same shares trade as ACME and ACME-BE, and a renamed company keeps its
+  // ISIN. Every trade of an ISIN is filed under the symbol it traded as most recently (without a trade-for-trade
+  // suffix, which comes and goes), so a buy meets its sell. A split can issue a new ISIN under the same symbol: both
+  // are that stock.
+  const base=x=>String(x).replace(/-(BE|BZ|BL)$/,'');
+  const every=Object.values(notes).flatMap(n=>n.trades||[]), fills=every.filter(t=>SYMOK(t.s)), name={}, at={}, isins={};
+  fills.forEach(t=>{const k=t.isin||t.s, tm=t.tm||t.d; if(!(at[k]>tm)){at[k]=tm; name[k]=base(t.s);}});
+  const raw=fills.map(t=>{const s=name[t.isin||t.s]; (isins[s]=isins[s]||new Set()).add(t.isin);
+    return {sym:s,date:t.d,time:t.tm||t.d,type:t.t==='buy'?'buy':'sell',qty:+t.q,price:+t.p};});
+  const syms=Object.keys(isins), first=raw.reduce((a,t)=>t.date<a?t.date:a,'9999-12-31');
+  const when=Date.parse((mf&&mf.as_of)||''), asof=isFinite(when)?mf.as_of:'';     // a statement with no readable date checks nothing
+  const {ev,known}=syms.length?await splitEvents(syms,first):{ev:{},known:true};
+  // What the depository counts for a stock, or null when its statement cannot say: there is none, it does not list
+  // the stock, or the stock traded in the statement's last days or since (a trade settles a day later, so a
+  // month-end count can miss it).
+  const held={}; ((mf&&mf.demat)||[]).forEach(e=>held[e.isin]=(held[e.isin]||0)+e.qty);
+  const cut=asof?new Date(when-4*864e5).toISOString().slice(0,10):'', lastTrade={};
+  raw.forEach(t=>{ if(!(lastTrade[t.sym]>t.date)) lastTrade[t.sym]=t.date; });
+  const counted=s=>{ if(!asof||lastTrade[s]>=cut) return null; const L=[...isins[s]].filter(i=>i in held); return L.length?L.reduce((a,i)=>a+held[i],0):null; };
+  const open=T=>{const o={}, {openLots}=fifoJS(T.map(t=>({...t})));
+    for(const s in openLots){const q=openLots[s].reduce((a,l)=>a+l[0],0); if(q>1e-9) o[s]={q,cost:openLots[s].reduce((a,l)=>a+l[0]*l[1],0)};} return o;};
+  // The depository is the check on a split event. Where the restated trades miss its count and the trades as written
+  // hit it, the event did not apply to these shares: for that stock the trades stand as written.
+  const A=restate(raw,ev), oa=open(A), ow=open(raw), near=(x,c)=>Math.abs(((x||{}).q||0)-c)<=1e-6;
+  const asWritten=new Set(syms.filter(s=>{const c=counted(s); return ev[s].length&&c!=null&&!near(oa[s],c)&&near(ow[s],c);}));
+  const trades=asWritten.size?raw.map((t,i)=>asWritten.has(t.sym)?t:A[i]):A, O=asWritten.size?open(trades):oa;
+  const holdings=[], differ=[], gone=[];
+  for(const s in O){const c=counted(s);
+    if(c===0){ gone.push([s,O[s].q]); continue; }     // the depository holds none: they left without a sale in these notes
+    if(c!=null&&!near(O[s],c)) differ.push([s,c,O[s].q]);
+    const q=c>0?c:O[s].q; holdings.push({s,q,avg:O[s].cost/q,grp:'My stocks'});}
+  // what the depository holds that no trade here accounts for (fund units it holds are on the page as mutual funds)
+  const mine=new Set([...Object.keys(O).flatMap(s=>[...isins[s]]), ...((mf&&mf.funds)||[]).map(f=>f.isin)]),
+    unseen=Object.keys(held).filter(i=>held[i]>0&&!mine.has(i)).length;
+  // sales no purchase in the notes accounts for: FIFO cannot book a profit on them, and the page says which they are
+  const F=fifoJS(trades.map(t=>({...t}))), sold=F.preSold, uncosted=Object.keys(sold).filter(s=>sold[s]>1e-9).map(s=>[s,sold[s]]);
+  // everything is one group until baskets exist here, and what that group booked is what the account booked.
+  // Dividends are not read from mail yet: left out (shown as a dash), not zero.
+  const booked={realised:Object.values(F.realized).reduce((a,v)=>a+v,0),syms:Object.fromEntries(Object.entries(F.realized).map(([s,v])=>[s,{realised:v}]))};
+  if(mf) delete mf.demat;
+  const last=raw.reduce((a,t)=>t.date>a?t.date:a,'');
+  const text=JSON.stringify({holdings,_trades:trades,_restated:true,_baskets:{'My stocks':booked},
+    _cn:{asof,differ,gone,unseen,uncosted,dropped:every.length-fills.length},
+    _mf:mf&&mf.funds&&mf.funds.length?mf:null,_us:us&&us.rows&&us.rows.length?us:null,asof:last,tradebook_last:last,_connected:C.at});
+  if(known) CONN={key,text};                          // a split lookup that failed is asked again at the next refresh, not remembered all day
+  return text;}
 function load(force){ if(document.hidden&&!force) return;
   fetch('live.json',{cache:'no-cache'}).then(r=>{
     if(!r.ok) throw new Error('HTTP '+r.status);       // a 404 is the normal no-file case
@@ -1928,6 +1993,8 @@ function load(force){ if(document.hidden&&!force) return;
     d._mf = raw._mf && typeof raw._mf === 'object' ? raw._mf : null;     // mutual fund folios (mutual_funds.py)
     d._nps = raw._nps && typeof raw._nps === 'object' ? raw._nps : null; // pension account (build_live._nps)
     d._divs = raw._divs && typeof raw._divs === 'object' ? raw._divs : null;   // dividends, company notices, unclaimed (dividends.py)
+    d._restated = raw._restated === true;               // trades already in today's shares (a connected Gmail): never adjust them for splits again
+    d._cn = raw._cn && typeof raw._cn === 'object' ? raw._cn : null;           // where the depository's count differs from the trades (a connected Gmail)
     applyWatch(d,wx);
     d._exit_px = raw._exit_px && typeof raw._exit_px === 'object' ? raw._exit_px : null;   // prices for stocks no longer held
     liveOk=true; render(d); renderUpbar();
@@ -1947,9 +2014,10 @@ function load(force){ if(document.hidden&&!force) return;
     // served correctly. HTTP failures are the normal empty state; anything else is a real fault and
     // goes to the console too, because the one-line stamp cannot carry a stack.
     const missing = /^HTTP /.test(err&&err.message||'');
+    const what = CONNECTED ? 'what was read from your Gmail' : 'live.json';
     const msg = missing ? 'nothing loaded yet: connect Gmail or drop a file below'
-                        : 'live.json loaded but could not be used: '+(err&&err.message||err);
-    if(!missing) console.error('live.json failed after loading:', err);
+                        : what+' loaded but could not be used: '+(err&&err.message||err);
+    if(!missing) console.error(what+' failed after loading:', err);
     if(!DATA){ render(buildData([],[],0,msg)); }
     document.getElementById('upd').textContent=msg;
     renderUpbar();})}

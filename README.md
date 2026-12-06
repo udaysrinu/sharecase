@@ -38,9 +38,26 @@ from the sender, and a statement only if its sums add up.
 - The result is kept in your browser's storage; "Forget this data" removes it.
 - The site's own `/api` is asked only for prices: it is sent stock symbols, fund ISINs, or a company name.
 
+How the Dashboard gets from those emails to holdings:
+
+- A stock is its ISIN, not its symbol. The same share trades as `ACME` and `ACME-BE`, on NSE and on BSE, and keeps
+  its ISIN through a rename, so a buy under one name meets its sale under another.
+- A contract note counts shares as they were that day. Trades before a split or a bonus are restated in today's
+  shares (the events come from the price API), so 20 bought and 40 sold after a 1:1 bonus is one sale, not a loss
+  and a mystery.
+- The depository's statement is the check. Where it counts a different number of shares than the trades leave, its
+  count is shown and the page says so; a split event its count contradicts is ignored.
+- What no email records stays unknown, and the page says which stocks it touches: the cost a demerger moves to a
+  new company, and shares that arrive without a purchase (an IPO allotment, a rights entitlement). Dividends, NPS
+  and stocks at other brokers are not read yet.
+
+What you are trusting: this site's own files, Google, and the two places the Python runtime is downloaded from
+(jsDelivr for Pyodide, PyPI for the PDF reader), each at a pinned version. Serving those from this site instead
+would shorten that list.
+
 To run your own copy, create a Google OAuth client of type *Web application* with your site as an authorised
-JavaScript origin, and set it as `GOOGLE_CLIENT_ID` in the deployment's settings. `node test_connect.mjs`
-(NetFolio repo) walks the whole flow on a made-up mailbox.
+JavaScript origin, and set it as `GOOGLE_CLIENT_ID` in the deployment's settings; add `<your site>/connect.html` as an authorised redirect URI for
+the sign-in that needs no popup. `node test_connect.mjs` (NetFolio repo) walks the whole flow on a made-up mailbox.
 
 `basket.html` (one basket) and `baskets.html` (all of yours) differ by one letter, and the nav label
 **Baskets** points at the Workbench, not the Tracker.

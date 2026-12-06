@@ -77,7 +77,7 @@ async function yahooOne(sym) {
 const MEMO = new Map();
 async function yahooChart(ticker, qs) {
   const key = ticker + '?' + qs, hit = MEMO.get(key);
-  const ttl = qs.startsWith('range=1d&interval=1d') ? 30e3 : /interval=\d+m/.test(qs) ? 60e3 : 36e5;
+  const ttl = qs.startsWith('range=1d&interval=1d') ? 30e3 : /interval=\d+m(?!o)/.test(qs) ? 60e3 : 36e5;   // minutes, not "1mo"
   if (hit && Date.now() - hit.t < ttl) return hit.v;
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
@@ -133,6 +133,32 @@ async function usQuotes(req, res) {
     fx_prev: fx?.cur === 'INR' ? fx.prev : null, asof: new Date().toISOString() });
 }
 
+// GET /api/price?splits=ACME,BETA&from=YYYY-MM-DD -> {"splits": {"ACME": [{"d": "2026-01-05", "r": 2}], "BETA": []}, "missing": []}
+// Every split and bonus since `from`, as the factor the share count was multiplied by on that day (a 1:1 bonus and a
+// 1:2 split are both 2). A page that worked out holdings from old trades needs these to restate them in today's
+// shares. `missing` are symbols with no series here: nothing is known about them, which is not "no splits".
+async function splitEvents(req, res) {
+  const syms = [...new Set(String(req.query.splits).split(',').map(s => s.trim().toUpperCase())
+    .filter(s => /^[A-Z0-9][A-Z0-9&.\-]{0,19}$/.test(s)))].slice(0, MAX_SYMBOLS);
+  if (!syms.length) return res.status(400).json({ error: 'splits=SYMBOL,SYMBOL (up to ' + MAX_SYMBOLS + ')' });
+  const now = (Math.floor(Date.now() / 864e5) + 1) * 86400;            // the next midnight UTC: a stable memo key for a day
+  const from = /^\d{4}-\d\d-\d\d$/.test(String(req.query.from || '')) ? Math.floor(Date.parse(req.query.from) / 1000) : now - 10 * 365 * 86400;
+  const one = async sym => {
+    const b = sym.replace(SERIES, '');
+    for (const ticker of [...new Set([`${sym}.NS`, `${b}.NS`, `${b}.BO`])]) {
+      const r = (await yahooChart(ticker, `period1=${from}&period2=${now}&interval=1mo&events=split`))?.chart?.result?.[0];
+      if (!r || r.meta?.currency !== 'INR') continue;
+      return Object.values(r.events?.splits || {}).map(x => ({ d: ist(x.date), r: x.numerator / x.denominator }))
+        .filter(x => x.r > 0 && x.r !== 1 && Number.isFinite(x.r)).sort((a, c) => (a.d < c.d ? -1 : 1));
+    }
+    return null;
+  };
+  const got = await Promise.all(syms.map(one)), splits = {}, missing = [];
+  syms.forEach((s, i) => (got[i] ? splits[s] = got[i] : missing.push(s)));
+  res.setHeader('Cache-Control', 'public, max-age=21600, s-maxage=21600');
+  return res.status(200).json({ splits, missing });
+}
+
 // GET /api/price?find=Acme Corp -> {"symbol": "ACME" | null}
 // The US ticker for a company name (a broker's order email names the company, not the ticker): Yahoo's search,
 // US-listed shares only. The name is all that is sent.
@@ -165,6 +191,7 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'GET only' });
 
   if (req.query.hist) return history(req, res);
+  if (req.query.splits) return splitEvents(req, res);
   if (req.query.find) return findUS(req, res);
   if (req.query.us) return usQuotes(req, res);
   const raw = String(req.query.symbols || '').trim();
