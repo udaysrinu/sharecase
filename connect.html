@@ -254,7 +254,21 @@ function connectGoogle(){ if(!CLIENT||!window.google) return;
   $('gst').textContent='Waiting for Google…';
   google.accounts.oauth2.initTokenClient({client_id:CLIENT, scope:'https://www.googleapis.com/auth/gmail.readonly',
     callback:r=>{ r&&r.access_token?connectWith(r.access_token):$('gst').textContent='Google did not grant access'+(r&&r.error?': '+r.error:'')+'.'; },
-    error_callback:e=>{ $('gst').textContent='Sign-in was closed'+(e&&e.type?' ('+e.type+')':'')+'.'; }}).requestAccessToken(); }
+    error_callback:e=>{ $('gst').innerHTML=e&&e.type==='popup_failed_to_open'
+      ?'This browser blocked Google\'s sign-in window. <a href="#" onclick="signInOnGoogle();return false"><b>Sign in on Google\'s page instead</b></a>.'
+      :'Sign-in was closed'+(e&&e.type?' ('+esc(e.type)+')':'')+'. <a href="#" onclick="signInOnGoogle();return false">Sign in on Google\'s page instead</a>.'; }}).requestAccessToken(); }
+// The same sign-in without a popup: go to Google's page, and Google sends the browser back here with the token after
+// the #, which never reaches a server. `state` is a one-time value kept in this tab, so a link someone else made
+// cannot hand this page their token.
+function signInOnGoogle(){ if(!CLIENT) return; const state=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  sessionStorage.setItem('sc_oauth_state',state);
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CLIENT,redirect_uri:location.origin+location.pathname,
+    response_type:'token',scope:'https://www.googleapis.com/auth/gmail.readonly',state}); }
+function backFromGoogle(){ if(!/access_token=|error=/.test(location.hash)) return; const p=new URLSearchParams(location.hash.slice(1)), want=sessionStorage.getItem('sc_oauth_state');
+  history.replaceState(null,'',location.pathname); sessionStorage.removeItem('sc_oauth_state');
+  if(p.get('error')){ $('gst').textContent='Google did not grant access: '+p.get('error')+'.'; return; }
+  if(!want||p.get('state')!==want){ $('gst').textContent='That sign-in did not start on this page, so it was ignored. Connect again.'; return; }
+  connectWith(p.get('access_token')); }
 function line(id,html){let e=$('p-'+id); if(!e){e=document.createElement('div'); e.id='p-'+id; $('prog').appendChild(e);} e.innerHTML=html;}
 function start(){ if(BUSY) return; BUSY=true; ready(); $('msg').innerHTML=''; $('pwbox').hidden=true; $('prog').innerHTML=''; $('rst').textContent='';
   WORKER=WORKER||new Worker('connect-worker.js',{type:'module'});
@@ -285,10 +299,11 @@ function show(){const s=saved(); $('have').hidden=!s; if(!s) return; const c=cou
     +(c.refused.length?'<p class="note">'+c.refused.length+' mail'+(c.refused.length===1?'':'s')+' refused and left out: '+esc([...new Set(c.refused.map(x=>x.why))].slice(0,3).join('; '))+'.</p>':''); }
 function forget(){ localStorage.removeItem(KEY); CUSTOM=[]; $('prog').innerHTML=''; $('msg').innerHTML=''; $('rst').textContent=''; show(); }
 $('pan').addEventListener('input',ready);
-show();
+show(); backFromGoogle();
 fetch('/api/config').then(r=>r.ok?r.json():{}).catch(()=>({})).then(c=>{ CLIENT=c.google_client_id||'';
   if(!CLIENT){ $('gst').textContent='Connect Gmail is not set up on this copy of the site (it needs a Google client id in its settings).'; return; }
   const g=document.createElement('script'); g.src='https://accounts.google.com/gsi/client'; g.async=true;
-  g.onload=()=>{ if(!TOKEN) $('gbtn').disabled=false; }; g.onerror=()=>{ $('gst').textContent='Google\'s sign-in script did not load.'; };
+  g.onload=()=>{ if(!TOKEN) $('gbtn').disabled=false; };
+  if(!TOKEN&&!$('gst').textContent) $('gst').innerHTML='<a href="#" onclick="signInOnGoogle();return false">or sign in on Google\'s page</a> (no popup)'; g.onerror=()=>{ $('gst').textContent='Google\'s sign-in script did not load.'; };
   document.head.appendChild(g); });
 </script></body></html>
