@@ -375,7 +375,7 @@ To try it with fake data, drop [`samples/sample_map.json`](../samples/sample_map
 three invented baskets, one stock shared by two of them, and a hand-kept sales ledger. There is no
 sample tradebook for the Tracker, so the realised figures in that demo come from the ledger.
 
-![The Tracker with samples/sample_map.json loaded: the Large Cap Core basket expanded with invested, value, unrealised, return, realised and total, a holdings table where RELIANCE carries a CORE + POWER chip, and its recorded INFY sale; Power & Utilities and Hand-picked collapsed below it](img/tracker.png)
+![The Tracker with samples/sample_map.json loaded: the Large Cap Core basket expanded with invested, value, unrealised, return, realised, dividends and total, a holdings table where RELIANCE carries a CORE + POWER chip, and a line for its one sale recorded by hand](img/tracker.png)
 
 ### What you give it
 

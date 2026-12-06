@@ -36,7 +36,16 @@ let ready = null;
 async function boot() {
   postMessage({ type: 'boot', step: 'Loading Python (about 15 MB, once)' });
   const py = await loadPyodide({ indexURL: PYODIDE });
-  await py.loadPackage(['micropip', 'cryptography', 'pillow']);
+  // loadPackage does not fail when a download does: it logs and carries on, and the import after it then says the
+  // package "is not installed". So look at what arrived, try what is missing twice more, then say it plainly.
+  const need = async names => { for (let i = 0; ; i++) {
+    try { await py.loadPackage(names); } catch (e) { if (i >= 2) throw e; }
+    const have = new Set(Object.keys(py.loadedPackages).map(k => k.toLowerCase().replace(/[-_.]+/g, '-')));
+    names = names.filter(n => !have.has(n.toLowerCase().replace(/[-_.]+/g, '-')));
+    if (!names.length) return;
+    if (i >= 2) throw new Error(`could not download ${names.join(', ')}, which the reader needs. Check your connection and press Read my mail again.`);
+    await new Promise(r => setTimeout(r, 1500 * (i + 1))); } };
+  await need(['micropip', 'cryptography', 'pillow']);
   postMessage({ type: 'boot', step: 'Loading the PDF reader' });
   const micropip = py.pyimport('micropip');
   // deps=False: pdfplumber also lists pypdfium2 (page images), which has no browser build and is not used here
@@ -45,7 +54,7 @@ async function boot() {
     catch (e) { if (i >= 2) throw e; await new Promise(r => setTimeout(r, 1500 * (i + 1))); } } };
   for (const w of WHEELS) await get(w);
   await get(`${self.ORIGIN}/py/inboxkit-0.3.11-py3-none-any.whl`);
-  await py.loadPackage(['charset-normalizer']);
+  await need(['charset-normalizer']);
   py.FS.mkdirTree('/app');
   for (const f of FILES) {
     const r = await fetch(`${self.ORIGIN}/py/${f}`, { cache: 'no-cache' });
