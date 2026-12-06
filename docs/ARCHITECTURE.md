@@ -16,7 +16,7 @@ The big-picture diagrams are draw.io: each PNG has its editable `.drawio` beside
 
 ## 1. Architecture
 
-![How sharecase works: the Workbench, Dashboard and Tracker compute everything in your browser; Vercel serves the static pages and the keyless /api/price proxy to Yahoo; the Workbench hands basket orders to Kite; Netfolio can serve live.json on localhost](img/architecture.png)
+![How sharecase works: the Workbench, Dashboard and Tracker compute everything in your browser, which keeps the Gmail result, basket file, trades and Kite API key in localStorage; Vercel serves 8 HTML pages with the Python readers and a keyless /api for prices, NAVs and config, backed by Yahoo Finance and AMFI; the Workbench hands basket orders to Kite; Netfolio can serve live.json on localhost](img/architecture.png)
 
 ## 2. Pages
 
@@ -76,13 +76,19 @@ pages' own JavaScript and require both to agree to the rupee.
 ## 6. Refresh
 
 - **Prices:** automatic, every 30 seconds while a page is open.
-- **Trades and holdings, on the public site:** whenever you load a new file. Kite's API only exposes
-  today's orders, so trade history has to come from Console tradebook exports.
+- **Mutual fund NAVs:** on every refresh, the Dashboard asks `/api/nav` for each fund's newest NAV and values
+  the units at it (`liveMF`). AMFI publishes a NAV once each working day, in the evening, so one lookup
+  serves the page for half an hour and the function keeps AMFI's file for an hour.
+- **Trades and holdings, on the public site:** whenever you read your mail again on Connect Gmail (only
+  new emails are fetched), or load a new file. Kite's API only exposes today's orders, so trade history
+  comes from contract notes or Console tradebook exports.
 - **Trades and holdings, with Netfolio:** from the contract note your broker emails for every day you
   trade. Netfolio checks who signed each note and that its sums hold, then rebuilds `live.json`.
   The Dashboard re-reads it every 30 seconds.
 
 ## 7. Connect Gmail
+
+![Connect Gmail: your mail is read inside your browser tab. Gmail sends emails and PDFs to a Web Worker in the tab, which runs NetFolio's Python readers under Pyodide; each mail is checked; what passes is kept in browser storage and drawn by the Dashboard. This site on Vercel serves the static files and an /api that is sent only stock symbols and fund codes, which it looks up at Yahoo Finance and AMFI. The Python runtime comes from jsDelivr and PyPI at pinned versions](img/connect-gmail.png)
 
 `connect.html` fills the Dashboard from the visitor's own mail, read inside their browser tab.
 

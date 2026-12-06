@@ -594,26 +594,35 @@ An invented example:
 
 **[Open the dashboard](https://sharecase-mu.vercel.app/dashboard.html)**
 
-Drop a Zerodha Console tradebook (`.xlsx`, `.xls` or `.csv`), a holdings JSON, or both one after
-the other (each drop reads one file, and the second merges with the first), for
-FIFO-matched realised P&L, a realised curve, per-basket concentration and a "what if I never sold"
-counterfactual. It is parsed in the browser. Served next to a `live.json` (see
-[Dashboard from a tradebook](#dashboard-from-a-tradebook)), the page loads it by itself and re-reads
-it every 30 seconds.
+One scrolling page in four sections. The sidebar is its table of contents: a click scrolls to that part,
+and the part on screen is the one marked.
 
-![The dashboard on a demo account built from samples/sample_tradebook.csv and samples/sample_holdings.json: a RELIANCE stop-loss alert, the tabs Overview, Live Holdings, Realised, Never Sold and The Paradox, the drop zone, then Combined profit over tiles for Realised, Unrealised and Worth now, and the start of the Your smallcases list](img/dashboard.png)
+![The Dashboard's Home on a made-up portfolio: Worth with its split across Indian stocks, mutual funds, NPS and US stocks, the last session's move, Total P&L, one row per basket, the three biggest rises and falls, two items under Needs you, and the start of the chart against market indices](img/dashboard.png)
+
+| Section | Answers |
+|---|---|
+| **Home** | Worth, the day's move and Total P&L; one row per basket; the three biggest rises and falls; what needs you; you against the market indices. "How am I doing, and does anything need me?" |
+| **Holdings** | By basket, each opening to its stocks; the day's ten biggest movers and the ten best and worst holdings; then mutual funds, the NPS account and US stocks, each shown when there is data for it. "What do I own?" |
+| **P&L** | Booked profit all time and this financial year, win rate and profit factor; one month's sales at a time; by stock; a searchable trade ledger; never sold; win rate. "What did I book?" |
+| **Dividends** | What each company paid, by financial year, what is unclaimed, and notices with no matching bank credit. Only with NetFolio's pipeline. "What was I paid?" |
+
+It fills from one of three places:
+
+- **Your Gmail**, after [Connect Gmail](https://sharecase-mu.vercel.app/connect.html) (Beta): Zerodha
+  contract notes, the depository's monthly statement and INDmoney's emails, read in the browser.
+- **A file you drop** (Import files in the sidebar): a Zerodha Console tradebook (`.xlsx`, `.xls` or
+  `.csv`), a holdings JSON, or both one after the other. Each drop reads one file, and the second merges
+  with the first. It is parsed in the browser.
+- **`live.json`** served next to the page (see [Dashboard from a tradebook](#dashboard-from-a-tradebook),
+  or [NetFolio](https://github.com/udaysrinu/NetFolio)): the page loads it by itself and re-reads it every
+  30 seconds.
+
+Prices are live from `/api/price`. Mutual funds are valued at the newest NAV on every refresh; a fund's NAV
+is published once each working day, in the evening.
 
 **Holdings JSON.** The browser accepts rows with just `s` (symbol) and `q` (quantity); the other
 fields in the [format](#holdingsjson-format) are optional there. `build_dashboard.py` is stricter and
 needs `s`, `q`, `avg`, `ltp`, `pnl` and `grp` on every row.
-
-| Tab | Answers |
-|---|---|
-| **Overview** | Cumulative realised curve, allocation tiles sized by value, basket concentration. "Where is my money, and how concentrated am I?" |
-| **Live Holdings** | Filter and sort by basket, per-position P&L with today's move, distance-to-stop bars. "What needs attention right now?" |
-| **Realised** | Gross profit − gross loss = net, profit factor, per-stock league table, full round-trip ledger. "Is my edge real?" |
-| **Never Sold** | Replays every buy and ignores every sell, valued at today's prices, against what you actually made on the same stocks. "Did selling help?" |
-| **The Paradox** | Strike rate, average winner, average loser and reward:risk, and what the book becomes without its single best trade. "Is the edge being right, or letting winners run?" |
 
 How to read the numbers:
 
@@ -623,23 +632,19 @@ How to read the numbers:
 - **Net P&L is the number**, not gross. On invented figures, ₹2,00,000 of gross profit with
   ₹1,30,000 of losses is ₹70,000. The dashboard shows the subtraction because the gross figure
   flatters.
-- **Max drawdown**, the worst peak-to-trough on the realised curve, is computed (`max_dd` in
-  `live.json`) but not displayed yet.
-- **Concentration bar** length is exposure share. If one basket is over about 40%, that position
-  decides your year.
 - **Never Sold** is a hindsight check, not a strategy. It can only show trades that recovered; it
   cannot price the losses your stops prevented. Use it to audit your exit rule. It prices only stocks
   that still have a price in the holdings you loaded (the holdings file's `ltp`, not a live price),
   so stocks you have fully exited drop out of both sides, and a warning names them.
 
-**The dashboard's FIFO is simpler than the Tracker's.** It matches oldest lot first, but it does not
-merge renames by ISIN and does not apply splits, bonuses or other corporate actions. Its round trips
-match Console only for a full-history tradebook with none of those; the Tracker's FIFO handles both.
+**For an uploaded tradebook, the dashboard's FIFO is simpler than the Tracker's.** It matches oldest lot
+first, but it does not merge renames by ISIN and does not apply splits, bonuses or other corporate actions.
+Its round trips match Console only for a full-history tradebook with none of those. With Connect Gmail a
+stock is its ISIN and trades before a split or bonus are restated, as the README describes.
 
-**Basket groups come from your holdings.** Each holding's `grp` becomes its group. The Live Holdings
-filter buttons, Overview's *Open Positions by Basket* headings, the concentration bar, the Mix donut
-and their colours are built from whatever `grp` values the loaded holdings carry, ordered by value,
-with Other (a holding with no `grp`) last.
+**Basket groups come from your holdings.** Each holding's `grp` becomes its group. The basket rows in
+Holdings, the allocation and concentration bars under Analysis and their colours are built from whatever
+`grp` values the loaded holdings carry, ordered by value, with Other (a holding with no `grp`) last.
 
 ---
 
@@ -668,7 +673,7 @@ sized to two amounts of money, on illustrative prices. `designs/verify_landing.p
 and its ₹9,290 minimum, worked out the way the Workbench does it: the smallest amount at which every
 stock gets at least one share and the orders cost no more than the amount.
 
-![The landing page: one three-stock basket at 25 / 30 / 45% sized to ₹4,00,000 and to ₹80,000, giving different share counts and slightly different weights, with the smaller amount drifting further from target, on illustrative prices, under a line saying only stock symbols go to the app's own /api/price](img/landing.png)
+![The landing page: the headline "Your portfolio, read from your own mail", a Connect Gmail button and an Open the dashboard button, a line saying it is Beta with no account and nothing uploaded, and the start of the list of what it reads](img/landing.png)
 
 ---
 
@@ -996,9 +1001,17 @@ There is no account, no analytics and no build step. Files you drop in are read 
 | **Place in Kite** | the orders and your `api_key` | `kite.zerodha.com/connect/basket` |
 | Workbench, Tracker and dashboard, on open | a request for the spreadsheet reader | `cdn.jsdelivr.net` (SheetJS, pinned with SRI) |
 | Dashboard, on open and every 30 s | a request for `live.json` | the same site |
+| Dashboard, on open and on each refresh | stock symbols, US tickers, mutual fund ISINs | this app's `/api/price` and `/api/nav` |
+| Connect Gmail: **Read my mail** | Gmail searches and message reads, with the read-only permission you gave | Google's Gmail API, straight from your browser |
+| Connect Gmail, when reading starts | requests for the Python runtime and the PDF reader, at pinned versions | `cdn.jsdelivr.net` (Pyodide) and PyPI |
+| Connect Gmail, for a US stock it has only a name for | the company's name | this app's `/api/price` |
+
+Your mail itself never reaches this app: it goes from Google to your browser tab, your PAN opens the PDFs
+there and is not stored, and the Google permission lasts about an hour.
 
 The price function stores nothing, but the host keeps request logs: on Vercel, whoever runs the
-deployment can see each `/api/price` query string (the symbols) and the IP that asked. Responses are
+deployment can see each `/api/price` and `/api/nav` query string (the symbols and fund ISINs) and the IP
+that asked. Responses are
 cached for 60 seconds, in the browser and at the edge.
 
 A sheet you build from an order email or holdings file carries your share counts in `shares`, and
@@ -1016,6 +1029,7 @@ Everything else stays in this browser's `localStorage`:
 | `ft_px_proxy` | an optional price-endpoint override | — |
 | `sc_basket_data`, `sc_trades_v2`, `sc_basket_names`, `sc_basket_open` | the Tracker's map, trades, names, open baskets | **Forget this data** on the Tracker |
 | `sc_private` | the Tracker's Hide amounts setting | — |
+| `sc_connect`, `sc_splits` | what Connect Gmail read (trades, funds, US positions) and the split lookups for those stocks | **Forget this data** on Connect Gmail |
 
 Clearing the site's data in your browser removes all of it. Every page shares one origin, and so one
 storage, which is why the only third-party script is pinned with a hash.
@@ -1081,13 +1095,15 @@ and `selfTest()` in the browser console on `basket.html`.
 | File | Role |
 |---|---|
 | `index.html` | landing page |
-| `basket.html` | the Workbench (nav: Baskets): size, rebalance, build and share sheets, Kite handoff |
+| `basket.html` | the Workbench (Beta): size, rebalance, build and share sheets, Kite handoff |
 | `baskets.html` | the Tracker: per-basket value, unrealised and realised from a batch map and tradebooks |
-| `dashboard.html` | whole-account dashboard; reads a tradebook (XLSX/XLS/CSV), a holdings JSON or `live.json` |
+| `dashboard.html` | whole-account dashboard; fills from a connected Gmail, a tradebook (XLSX/XLS/CSV), a holdings JSON or `live.json` |
+| `connect.html`, `connect-worker.js`, `py/` | Connect Gmail (Beta): the page, its Web Worker, and NetFolio's Python readers that run in it |
 | `onboarding.html` | One-click setup: the Kite `api_key` |
 | `friends.html` | the two-minute guide for someone who has been sent a basket |
 | `method.html` | the reasoning, with the arithmetic |
-| `api/price.js` | the keyless `/api/price` function |
+| `api/price.js` | the keyless `/api/price` function: quotes, history, splits, US tickers |
+| `api/nav.js`, `api/config.js` | each fund's newest NAV from AMFI; the Google client id for Connect Gmail |
 | `basket.py` | CLI: `export` / `md` / `orders` / `record` / `new` / `rebalance` / `demo` |
 | `build_dashboard.py` | tradebook → FIFO round trips → `live.json` |
 | `samples/` | fake data: a sheet, holdings, a tradebook CSV and a Tracker batch map |

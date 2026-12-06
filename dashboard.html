@@ -1503,12 +1503,14 @@ function topRealised(d){
 // MUTUAL FUNDS held with the fund houses, from Netfolio's mutual_funds.py: units and amount invested from the
 // depository's monthly statement, NAV from AMFI's daily file. A separate account, never added into the stock totals.
 function mutualFunds(d){const V=d._mf, F=V.funds, U=v=>PRIVATE?'•••':(+v).toLocaleString('en-IN',{maximumFractionDigits:3});
-  const C=F.filter(f=>f.invested!=null), inv=C.reduce((a,f)=>a+f.invested,0), cv=C.reduce((a,f)=>a+f.value,0), val=F.reduce((a,f)=>a+f.value,0), nd=(F.find(f=>f.nav_date)||{}).nav_date;
-  return `<h2>Mutual funds<small>held with the fund houses, from the depository's statement to ${fmtDate(V.as_of)}${nd?`; NAV of ${escH(nd)}`:''}; not in the stock totals above</small></h2>
+  const C=F.filter(f=>f.invested!=null), inv=C.reduce((a,f)=>a+f.invested,0), cv=C.reduce((a,f)=>a+f.value,0), val=F.reduce((a,f)=>a+f.value,0);
+  // AMFI writes 04-Dec-2026. Funds can carry different days (a fund investing abroad publishes a day late): then each row shows its own.
+  const day=s=>escH(String(s).replace(/^0/,'').replace(/-/g,' ')), ND=[...new Set(F.map(f=>f.nav_date||''))], nd=ND.length===1?ND[0]:'', live=F.some(f=>f.live);
+  return `<h2>Mutual funds<small>held with the fund houses, from the depository's statement to ${fmtDate(V.as_of)}${nd?`; NAV of ${day(nd)}${live?', the newest published':''}`:ND.length>1?'; each at its newest NAV':''}; not in the stock totals above</small></h2>
   <div class="tscroll"><table class="mv" data-sort-key="mf"><thead><tr><th>Fund</th><th class="r w">Units</th><th class="r w">NAV</th><th class="r">Invested</th><th class="r">Worth</th><th class="r">P&amp;L</th><th class="r">Return</th></tr></thead><tbody>${
-    F.map(f=>{const k=f.invested!=null, p=k?f.value-f.invested:0; return `<tr><td class="sym wrap">${escH(f.name)}<div class="dim" style="font-weight:400">${f.demat?'held in a demat account':`${escH(f.amc||'')} · folio ${PRIVATE?'•••':escH(f.folio)}`}</div></td><td class="r w">${U(f.units)}</td><td class="r w">${PX(f.nav)}</td><td class="r">${k?Mfull(f.invested):'—'}</td><td class="r">${Mfull(f.value)}</td><td class="r ${k?cls(p):''}">${k?Mfull(p):'—'}</td><td class="r ${k?cls(p):''}">${k?pctOf(p,f.invested):'—'}</td></tr>`}).join('')}</tbody>
+    F.map(f=>{const k=f.invested!=null, p=k?f.value-f.invested:0; return `<tr><td class="sym wrap">${escH(f.name)}<div class="dim" style="font-weight:400">${f.demat?'held in a demat account':`${escH(f.amc||'')} · folio ${PRIVATE?'•••':escH(f.folio)}`}</div></td><td class="r w">${U(f.units)}</td><td class="r w">${PX(f.nav)}${ND.length>1?`<div class="dim" style="font-weight:400">${f.nav_date?day(f.nav_date):'statement'}</div>`:''}</td><td class="r">${k?Mfull(f.invested):'—'}</td><td class="r">${Mfull(f.value)}</td><td class="r ${k?cls(p):''}">${k?Mfull(p):'—'}</td><td class="r ${k?cls(p):''}">${k?pctOf(p,f.invested):'—'}</td></tr>`}).join('')}</tbody>
     <tfoot><tr><td class="b">Total</td><td class="r w"></td><td class="r w"></td><td class="r b">${Mfull(inv)}</td><td class="r b">${Mfull(val)}</td><td class="r b ${cls(cv-inv)}">${Mfull(cv-inv)}</td><td class="r ${cls(cv-inv)}">${pctOf(cv-inv,inv)}</td></tr></tfoot></table></div>
-  <div class="note">Units and the amount invested are as of the statement's month end; a purchase or redemption after it appears with the next statement.${C.length<F.length?` The statement gives no cost for a fund held in a demat account, so ${F.length-C.length} of these count towards Worth but not towards Invested or P&amp;L.`:''} Exchange-traded funds are in the stock holdings, not here.</div>`;}
+  <div class="note">Units and the amount invested are as of the statement's month end; a purchase or redemption after it appears with the next statement.${live?' NAVs are published once each working day, in the evening; every refresh takes the newest.':''}${C.length<F.length?` The statement gives no cost for a fund held in a demat account, so ${F.length-C.length} of these count towards Worth but not towards Invested or P&amp;L.`:''} Exchange-traded funds are in the stock holdings, not here.</div>`;}
 // NPS, the pension account: the newest monthly statement (read by StatementLens). A month-end value, not a live one.
 const NPS_CLASS={E:'Equity',C:'Corporate bonds',G:'Government bonds',A:'Alternative assets'};
 function pension(d){const N=d._nps, U=v=>PRIVATE?'•••':(+v).toLocaleString('en-IN',{maximumFractionDigits:4});
@@ -1602,6 +1604,17 @@ async function liveUS(U){ if(!U||!U.rows||!U.rows.length) return;
       if(x.usd_value!=null) x.inr_value=x.usd_value*U.fx;});
     U.live=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
   }catch(_){} }
+// MUTUAL FUNDS AT THE NEWEST NAV. AMFI publishes every scheme's NAV once each working day (late evening); /api/nav
+// reads that file. So a fund is worth today's NAV on every refresh, not the NAV of the last sync or mail read.
+// Units stay the statement's. One lookup serves half an hour; a failed one is tried again after five minutes.
+let MFNAV={t:0,key:'',navs:null};
+async function liveMF(M){ if(!M||!Array.isArray(M.funds)) return;
+  const key=[...new Set(M.funds.map(f=>f.isin).filter(i=>/^INF[0-9A-Z]{9}$/.test(i)))].join(','); if(!key) return;
+  if(MFNAV.key!==key||Date.now()-MFNAV.t>18e5){ let navs=null;
+    try{ const r=await fetch('/api/nav?isins='+encodeURIComponent(key)); if(r.ok) navs=(await r.json()).navs||{}; }catch(_){}
+    MFNAV=navs?{t:Date.now(),key,navs}:{t:Date.now()-15e5,key,navs:MFNAV.key===key?MFNAV.navs:null}; }
+  if(!MFNAV.navs) return;
+  M.funds.forEach(f=>{const n=MFNAV.navs[f.isin]; if(n&&n[0]>0&&f.units>0){ f.nav=n[0]; f.nav_date=n[1]; f.value=Math.round(f.units*n[0]*100)/100; f.live=true; }}); }
 // LIVE PRICES, from the same endpoint the Tracker uses, so the two pages show the same money. A saved
 // snapshot is only the fallback, and then "today" becomes the snapshot's date.
 async function livePrices(rows){
@@ -1966,9 +1979,9 @@ function load(force){ if(document.hidden&&!force) return;
     // them over whatever is already loaded, so realised P&L appears without a separate upload.
     const raw=LJ.raw;
     const fileTrades = Array.isArray(raw._trades)&&raw._trades.length ? raw._trades : null;
-    const [priced,,wx]=await Promise.all([r.kind!=='live'?livePrices(r.rows).catch(()=>null):null, liveUS(raw._us), watchExtra(raw,r.rows||[])]);
+    const [priced,,wx]=await Promise.all([r.kind!=='live'?livePrices(r.rows).catch(()=>null):null, liveUS(raw._us), watchExtra(raw,r.rows||[]), liveMF(raw._mf)]);
     const sig=[LJ.etag||txt.length,(r.rows||[]).map(x=>x.ltp+':'+(x.day||0)).join(','),
-      raw._us?(raw._us.rows||[]).map(x=>x.price).join(',')+'@'+raw._us.fx:'',JSON.stringify(wx)].join('|');
+      raw._us?(raw._us.rows||[]).map(x=>x.price).join(',')+'@'+raw._us.fx:'',raw._mf?(raw._mf.funds||[]).map(f=>f.nav).join(','):'',JSON.stringify(wx)].join('|');
     if(sig===LASTSIG&&DATA&&!force){                   // nothing moved: keep the page, refresh only its time stamp
       if(priced&&priced.n) document.getElementById('upd').textContent=`prices live at ${priced.at} (${priced.n} of ${priced.of})`+(raw.tradebook_last?' · trades to '+raw.tradebook_last:'');
       return; }
