@@ -879,7 +879,7 @@ function groupedHoldings(H){const tot=H.reduce((t,h)=>t+h.q*h.ltp,0)||1, B=(DATA
       gone=Math.round(bk-held.b), goneD=Math.round(dv-held.d);
     return `<details class="bk"><summary><span class="bk-n"><i class="sw" style="background:${gByName[g]}"></i><span>${escH(g)}<small>${L.length} stocks · ${(val/tot*100).toFixed(0)}% of total</small></span></span>
       <span class="bk-c"><small>Worth</small>${M(val)}</span><span class="bk-c bk-inv"><small>Invested</small>${M(inv)}</span>
-      <span class="bk-c ${cls(pnl)}"><small>Unrealised</small>${M(pnl)}</span><span class="bk-c ${cls(bk)}"><small>Booked</small>${M(bk)}</span>
+      <span class="bk-c ${cls(pnl)}"><small>Unrealised</small>${M(pnl)}</span><span class="bk-c ${X.realised==null?'':cls(bk)}"><small>Booked</small>${X.realised==null?'—':M(bk)}</span>
       <span class="bk-c"><small>Dividends</small>${X.dividends==null?'—':M(dv)}</span><span class="bk-c ${cls(tt)}" title="Total ÷ money put in (${Mfull(Math.round(put))})"><small>Total</small><span>${M(tt)} <span class="dim">${totPct}</span></span></span>
       <span class="bk-c ${cls(day)}"><small>${DAYW}</small>${pctOf(day,val-day)}</span>${W.length?`<span class="bk-w">${W.map(w=>`<span class="${w.gap>0?'neg':'pos'}">${escH(wTxt(w))}</span>`).join('')}</span>`:''}</summary>
       <div class="tscroll"><table class="mv" data-sort-key="bk|${escH(g)}"><thead><tr><th>Stock</th><th class="r w">Shares</th><th class="r w">Avg</th><th class="r w">Price</th><th class="r">${DAYW}</th><th class="r">Unrealised</th><th class="r">Return</th><th class="r">Booked</th><th class="r w">Dividends</th><th class="r">Total</th></tr></thead><tbody>${
@@ -1894,7 +1894,9 @@ async function splitEvents(syms,from){let K={}; try{K=JSON.parse(localStorage.ge
   return {known:syms.every(s=>K[s]&&Array.isArray(K[s].ev)),
     ev:Object.fromEntries(syms.map(s=>[s,((K[s]&&Array.isArray(K[s].ev))?K[s].ev:[]).filter(x=>x&&typeof x.d==='string'&&x.r>0&&isFinite(x.r))]))};}
 let CONN={key:'',text:''};
-async function connectText(C){const key=C.at+'|'+new Date().toDateString(); if(CONN.key===key) return CONN.text;   // rebuilt when the mail is re-read, and once a day
+async function connectText(C){
+  let hasFile=false; try{ hasFile=!!JSON.parse(JSON.parse(localStorage.getItem('sc_basket_data')||'null').text).batches; }catch(_){}
+  const key=[C.at,new Date().toDateString(),hasFile].join('|'); if(CONN.key===key) return CONN.text;   // rebuilt when the mail is re-read, when a basket file comes or goes, and once a day
   const J=n=>{try{return JSON.parse(C.files[n]||'null')}catch(_){return null}};
   const notes=J('_contract_notes.json')||{}, mf=J('_mutual_funds.json'), us=J('_us_stocks.json');
   // A stock is its ISIN, not its symbol: the same shares trade as ACME and ACME-BE, and a renamed company keeps its
@@ -1933,12 +1935,14 @@ async function connectText(C){const key=C.at+'|'+new Date().toDateString(); if(C
     unseen=Object.keys(held).filter(i=>held[i]>0&&!mine.has(i)).length;
   // sales no purchase in the notes accounts for: FIFO cannot book a profit on them, and the page says which they are
   const F=fifoJS(trades.map(t=>({...t}))), sold=F.preSold, uncosted=Object.keys(sold).filter(s=>sold[s]>1e-9).map(s=>[s,sold[s]]);
-  // everything is one group until baskets exist here, and what that group booked is what the account booked.
-  // Dividends are not read from mail yet: left out (shown as a dash), not zero.
+  // With no basket file in this browser everything is one group, and what that group booked is what the account
+  // booked. With one, holdings are split across its baskets and nothing here says which basket a sale belonged to:
+  // booked profit per basket is then unknown (a dash), and the P&L section still has the account's total.
+  // Dividends are not read from mail yet: left out (a dash), not zero.
   const booked={realised:Object.values(F.realized).reduce((a,v)=>a+v,0),syms:Object.fromEntries(Object.entries(F.realized).map(([s,v])=>[s,{realised:v}]))};
   if(mf) delete mf.demat;
   const last=raw.reduce((a,t)=>t.date>a?t.date:a,'');
-  const text=JSON.stringify({holdings,_trades:trades,_restated:true,_baskets:{'My stocks':booked},
+  const text=JSON.stringify({holdings,_trades:trades,_restated:true,_baskets:hasFile?{}:{'My stocks':booked},
     _cn:{asof,differ,gone,unseen,uncosted,dropped:every.length-fills.length},
     _mf:mf&&mf.funds&&mf.funds.length?mf:null,_us:us&&us.rows&&us.rows.length?us:null,asof:last,tradebook_last:last,_connected:C.at});
   if(known) CONN={key,text};                          // a split lookup that failed is asked again at the next refresh, not remembered all day
