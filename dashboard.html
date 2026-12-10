@@ -592,7 +592,7 @@ document.querySelectorAll('.ftnav a[data-p]').forEach(function(a){
 // both pages. It used to live on the Tracker only, so hiding amounts there and opening the Dashboard showed
 // everything. Percentages stay: they carry no scale.
 let PRIVATE=false; try{ PRIVATE=localStorage.getItem('sc_private')==='1'; }catch(e){}
-const Q=v=>PRIVATE?'•••':String(v);
+const Q=v=>PRIVATE?'•••':escH(v);   // escaped: a count read from a file may not be a number
 function togglePrivate(){ PRIVATE=!PRIVATE; try{ localStorage.setItem('sc_private',PRIVATE?'1':'0'); }catch(e){} rerender(); }
 addEventListener('storage',e=>{ if(e.key==='sc_private'){ PRIVATE=e.newValue==='1'; rerender(); } });
 function rerender(){ const b=document.getElementById('privbtn'); if(b) b.textContent=PRIVATE?'Show amounts':'Hide amounts';
@@ -851,7 +851,7 @@ function bindAllocTips(){
 // per-row: dual today/total encoding + distance-to-stop bar
 function holdRow(h,mx){const pos=h.pnl>=0,pct=Math.abs(h.pnl)/mx*50,rp=(h.ltp-h.avg)/h.avg*100;
   let sl='';if(h.sl){const dist=(h.ltp-h.sl)/h.ltp*100;const col=dist<7?'#c2352d':dist<12?'#8a5f0f':'#077f47';sl=`<div class="sl-wrap" title="SL ₹${h.sl} · ${dist.toFixed(1)}% away"><div class="sl-fill" style="width:${Math.max(3,Math.min(100,100-dist*3)).toFixed(0)}%;background:${col}"></div></div>`}
-  return `<div class="hr" tabindex="0"><div><div class="hr-s">${SK(h.s)}</div>${sl}</div><div class="hr-q">${Q(h.q)} @ ₹${h.avg.toLocaleString('en-IN',{maximumFractionDigits:0})}</div><div class="hr-track"><div class="hr-bar ${ec(h.pnl)}" style="width:${pct.toFixed(1)}%;${pos?'left:50%':'right:50%'}"></div></div><div class="hr-day ${cls(h.day)}">${sign(h.day)}${Math.abs(h.day).toFixed(1)}%<br><span class="dim" style="font-size:11px">${DAYW}</span></div><div class="hr-v ${cls(h.pnl)}">${M(h.pnl)}<small>${sign(rp)}${Math.abs(rp).toFixed(1)}%</small></div></div>`}
+  return `<div class="hr" tabindex="0"><div><div class="hr-s">${SK(h.s)}</div>${sl}</div><div class="hr-q">${Q(h.q)} @ ₹${(+h.avg).toLocaleString('en-IN',{maximumFractionDigits:0})}</div><div class="hr-track"><div class="hr-bar ${ec(h.pnl)}" style="width:${pct.toFixed(1)}%;${pos?'left:50%':'right:50%'}"></div></div><div class="hr-day ${cls(h.day)}">${sign(h.day)}${Math.abs(h.day).toFixed(1)}%<br><span class="dim" style="font-size:11px">${DAYW}</span></div><div class="hr-v ${cls(h.pnl)}">${M(h.pnl)}<small>${sign(rp)}${Math.abs(rp).toFixed(1)}%</small></div></div>`}
 // A manager rebalance you have not followed (Netfolio's rebalance_watch.py): what following it would have made
 // since it was issued, positive when following would have been better.
 const wTxt=w=>{const x=new Date(w.since+'T00:00:00'); return `${w.kind==='declined'?'Declined':'Not placed'}: ${x.getDate()} ${MON[x.getMonth()]} rebalance · ${w.gap>=0?`cost you ${Mfull(w.gap)}`:`holding ${Mfull(-w.gap)} ahead`}`;};
@@ -896,15 +896,15 @@ function outsideBaskets(B){const k=['UNKNOWN','PRE-BASKET','OUTSIDE BASKETS','AM
   return b||d?`<div class="note">Outside any basket: ${Mfull(b)} booked and ${Mfull(d)} of dividends, from trading before the baskets or in stocks no basket holds.</div>`:''}
 // Realised by month, opened up: each month's sales per stock (lots of one stock sold in the same month are
 // combined), so the bar's total can be read back to the trades that made it.
-const PX=v=>'₹'+v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const PX=v=>'₹'+(+v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});   // +v: a string's own toLocaleString returns the string, markup and all
 let MDET={};
 // Sales per month and stock (lots of one stock sold in the same month are combined), so a month's total can be read
 // back to the trades that made it. Fills MDET; the P&L page shows one month of it at a time.
 function monthIndex(rts){const by=MDET={};
   rts.forEach(t=>{const m=t.exit.slice(0,7),k=String(t.sym).replace(/-(BE|BZ|BL|IV)$/,''),mm=by[m]||(by[m]={}),o=mm[k]||(mm[k]={s:k,q:0,bv:0,sv:0,pnl:0,last:''});
     o.q+=t.qty;o.bv+=t.qty*t.buy_px;o.sv+=t.qty*t.sell_px;o.pnl+=t.pnl;if(t.exit>o.last)o.last=t.exit;});}
-function leagueRows(L){const mx=Math.max(...L.map(x=>Math.abs(x.v)))||1;return L.map(x=>{const pos=x.v>=0,pct=Math.abs(x.v)/mx*50;return `<div class="hr" tabindex="0"><div class="hr-s">${x.s}</div><div class="hr-q">${x.n}× trades</div><div class="hr-track"><div class="hr-bar ${ec(x.v)}" style="width:${pct.toFixed(1)}%;${pos?'left:50%':'right:50%'}"></div></div><div class="hr-day"></div><div class="hr-v ${cls(x.v)}">${M(x.v)}</div></div>`}).join('')}
-function rtRows(R){return R.map(t=>`<tr><td class="sym">${SK(t.sym)}</td><td class="dt">${t.entry.slice(5)}<span class="arr">→</span>${t.exit.slice(5)}</td><td class="r">${t.qty}</td><td class="r">${t.buy_px.toFixed(1)}</td><td class="r">${t.sell_px.toFixed(1)}</td><td class="r ${cls(t.pnl)}">${sign(t.ret)}${Math.abs(t.ret).toFixed(1)}%</td><td class="r b ${cls(t.pnl)}">${M(t.pnl)}</td><td class="r dim">${t.hold}d</td></tr>`).join('')}
+function leagueRows(L){const mx=Math.max(...L.map(x=>Math.abs(x.v)))||1;return L.map(x=>{const pos=x.v>=0,pct=Math.abs(x.v)/mx*50;return `<div class="hr" tabindex="0"><div class="hr-s">${escH(x.s)}</div><div class="hr-q">${escH(x.n)}× trades</div><div class="hr-track"><div class="hr-bar ${ec(x.v)}" style="width:${pct.toFixed(1)}%;${pos?'left:50%':'right:50%'}"></div></div><div class="hr-day"></div><div class="hr-v ${cls(x.v)}">${M(x.v)}</div></div>`}).join('')}
+function rtRows(R){return R.map(t=>`<tr><td class="sym">${SK(t.sym)}</td><td class="dt">${escH(t.entry.slice(5))}<span class="arr">→</span>${escH(t.exit.slice(5))}</td><td class="r">${Q(t.qty)}</td><td class="r">${t.buy_px.toFixed(1)}</td><td class="r">${t.sell_px.toFixed(1)}</td><td class="r ${cls(t.pnl)}">${sign(t.ret)}${Math.abs(t.ret).toFixed(1)}%</td><td class="r b ${cls(t.pnl)}">${M(t.pnl)}</td><td class="r dim">${escH(t.hold)}d</td></tr>`).join('')}
 const I={tr:'<svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8" stroke-linecap="round"/><path d="M21 7v6h-6" stroke-linecap="round"/></svg>',bar:'<svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="3" y="10" width="4" height="10"/><rect x="10" y="4" width="4" height="16"/><rect x="17" y="13" width="4" height="7"/></svg>',list:'<svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h12" stroke-linecap="round"/></svg>',pie:'<svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 4"/></svg>',tbl:'<svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg>',warn:'<svg fill="none" stroke="#856011" stroke-width="1.7" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9l-8 14A2 2 0 004 21h16a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" stroke-linecap="round"/></svg>'}
 // ════════════════════════════════════════════════════════════════════════
 //  SECTIONS. The Dashboard is one scrolling page, one question per section: Home (how am I doing, does anything
@@ -1091,8 +1091,8 @@ function renderPnl(d){const el=document.getElementById('pg-pnl'), all=d.roundtri
   el.innerHTML=`<h1>P&amp;L</h1><dl class="hl mk">
     ${cell('Booked, all time',sgM(d.cum_realized),'every sale, matched to its oldest shares',cls(d.cum_realized))}
     ${cell(fyName(fyNow()),sgM(fyP),'booked this financial year',cls(fyP))}
-    ${cell('Win rate',d.wr+'%',`${d.nwin} sales won, ${d.nloss} lost`)}
-    ${cell('Profit factor',d.pf,'profit on winners ÷ loss on losers')}</dl>${uncostedNote(d)}${fyChips(years,PNL_FY,'data-pfy')}`
+    ${cell('Win rate',escH(d.wr)+'%',`${escH(d.nwin)} sales won, ${escH(d.nloss)} lost`)}
+    ${cell('Profit factor',escH(d.pf),'profit on winners ÷ loss on losers')}</dl>${uncostedNote(d)}${fyChips(years,PNL_FY,'data-pfy')}`
     +part('months','Months',fy,pnlMonths(d,rts))+part('stocks','By stock',fy,pnlStocks(d,rts))+part('trades','Trades',fy,pnlTrades(rts))
     +part('neversold','Never sold','what the shares you sold would be worth today','<div id="neversold"></div>')+part('winrate','Win rate','every year',pnlStory(d));
   renderNeverSold(d);
@@ -1129,12 +1129,12 @@ function pnlTrades(rts){const w=rts.filter(r=>r.pnl>0), l=rts.filter(r=>r.pnl<0)
    <h2>Every closed trade<small>${rts.length} sales, newest first; click a column to sort</small></h2>
    <input id="rtq" class="qin" type="search" placeholder="Filter by stock" aria-label="Filter trades by stock" value="${escH(RTQ)}" style="margin-bottom:12px">
    <div class="scroll"><table id="lt" data-sort-key="pnl-trades"><thead><tr><th>Stock</th><th>Held</th><th class="r">Shares</th><th class="r">Bought</th><th class="r">Sold</th><th class="r">Return</th><th class="r">Profit</th><th class="r">Days</th></tr></thead><tbody>${rtRows([...rts].sort((a,b)=>a.exit<b.exit?1:-1))}</tbody></table></div>
-   <div class="big"><div class="bigc"><div class="t">Best sale</div><div class="n pos">${escH(bw.sym)} · ${M(bw.pnl)}</div><div class="d">${sign(bw.ret)}${Math.abs(bw.ret).toFixed(1)}% in ${bw.hold} days</div></div>
-   <div class="bigc"><div class="t">Worst sale</div><div class="n neg">${escH(bl.sym)} · ${M(bl.pnl)}</div><div class="d">${sign(bl.ret)}${Math.abs(bl.ret).toFixed(1)}% in ${bl.hold} days</div></div></div>`;}
+   <div class="big"><div class="bigc"><div class="t">Best sale</div><div class="n pos">${escH(bw.sym)} · ${M(bw.pnl)}</div><div class="d">${sign(bw.ret)}${Math.abs(bw.ret).toFixed(1)}% in ${escH(bw.hold)} days</div></div>
+   <div class="bigc"><div class="t">Worst sale</div><div class="n neg">${escH(bl.sym)} · ${M(bl.pnl)}</div><div class="d">${sign(bl.ret)}${Math.abs(bl.ret).toFixed(1)}% in ${escH(bl.hold)} days</div></div></div>`;}
 // Why a good win rate can still lose money: the size of the wins against the size of the losses.
 function pnlStory(d){const rts=d.roundtrips||[], bw=rts[rts.length-1], wo=d.inwindow-bw.pnl;
   const win=d.monthly.length?d.monthly[0].m+(d.monthly.length>1?' – '+d.monthly[d.monthly.length-1].m:''):'';
-  return `<div class="info-card fade" style="margin-top:24px"><div class="il"><div class="ik"><span>Every sale</span><span>${escH(win)}</span></div><div class="ih">Win rate against<em>win size</em></div><p class="ilede">You win <b>${d.wr}%</b> of your sales${d.wr?`, about one in ${Math.round(100/d.wr)},`:''} and finish <b>${d.inwindow>=0?'ahead':'behind'}</b>. ${Math.abs(d.avg_w)>Math.abs(d.avg_l)?`Your winners are larger than your losers: <b>size, not accuracy</b>, is doing the work.`:`Your winners are <b>smaller</b> than your losers, so accuracy is doing the work, not size.`}</p><div class="ibn"><div class="f ${cls(d.cum_realized)}">${M(d.cum_realized)}</div><div class="c">booked, all time</div></div></div><div class="ir"><div class="irk">The numbers behind it</div><div class="ist"><div class="l">Win rate<small>sales that made money</small></div><div class="v">${d.wr}%</div></div><div class="ist"><div class="l">Average winner<small>when right</small></div><div class="v pos">${M(d.avg_w)}</div></div><div class="ist"><div class="l">Average loser<small>when wrong</small></div><div class="v neg">${M(d.avg_l)}</div></div><div class="ist"><div class="l">Winner ÷ loser</div><div class="v">${xOf(d.avg_w,d.avg_l)}</div></div><div class="iq">Without your single best sale of ${M(bw.pnl)}, the total would be ${M(wo)}.</div></div></div>`;}
+  return `<div class="info-card fade" style="margin-top:24px"><div class="il"><div class="ik"><span>Every sale</span><span>${escH(win)}</span></div><div class="ih">Win rate against<em>win size</em></div><p class="ilede">You win <b>${escH(d.wr)}%</b> of your sales${d.wr?`, about one in ${Math.round(100/d.wr)},`:''} and finish <b>${d.inwindow>=0?'ahead':'behind'}</b>. ${Math.abs(d.avg_w)>Math.abs(d.avg_l)?`Your winners are larger than your losers: <b>size, not accuracy</b>, is doing the work.`:`Your winners are <b>smaller</b> than your losers, so accuracy is doing the work, not size.`}</p><div class="ibn"><div class="f ${cls(d.cum_realized)}">${M(d.cum_realized)}</div><div class="c">booked, all time</div></div></div><div class="ir"><div class="irk">The numbers behind it</div><div class="ist"><div class="l">Win rate<small>sales that made money</small></div><div class="v">${escH(d.wr)}%</div></div><div class="ist"><div class="l">Average winner<small>when right</small></div><div class="v pos">${M(d.avg_w)}</div></div><div class="ist"><div class="l">Average loser<small>when wrong</small></div><div class="v neg">${M(d.avg_l)}</div></div><div class="ist"><div class="l">Winner ÷ loser</div><div class="v">${xOf(d.avg_w,d.avg_l)}</div></div><div class="iq">Without your single best sale of ${M(bw.pnl)}, the total would be ${M(wo)}.</div></div></div>`;}
 
 // DIVIDENDS: what companies paid you. Bank credits are the money; company notices add the shares, the rate and the
 // payments the bank data cannot show. A notice the bank does not confirm is listed, never added to a total.
@@ -1523,7 +1523,7 @@ function mutualFunds(d){const V=d._mf, F=V.funds, U=v=>PRIVATE?'•••':(+v).
 const NPS_CLASS={E:'Equity',C:'Corporate bonds',G:'Government bonds',A:'Alternative assets'};
 function pension(d){const N=d._nps, U=v=>PRIVATE?'•••':(+v).toLocaleString('en-IN',{maximumFractionDigits:4});
   return `<h2>NPS<small>${escH(N.label)}, pension account, ${N.nav_date?`units from its statement to ${fmtDate(N.as_of)}, valued at the NAV of ${fmtDate(N.nav_date)}`:`from its statement to ${fmtDate(N.as_of)}; a month-end value`}</small></h2>
-  <dl class="hl mk">${cell('Contributed',M(N.contributed),N.withdrawn?`${M(N.withdrawn)} withdrawn`:'you and your employer')}${cell('Worth',M(N.value),N.nav_date?`at the NAV of ${fmtDate(N.nav_date)}`:'at the statement date')}${cell('Gain',sgM(N.gain),pctOf(N.gain,N.contributed),cls(N.gain))}${cell('Return a year',N.xirr_pct!=null?N.xirr_pct+'%':'—','as the statement works it out (XIRR)')}</dl>
+  <dl class="hl mk">${cell('Contributed',M(N.contributed),N.withdrawn?`${M(N.withdrawn)} withdrawn`:'you and your employer')}${cell('Worth',M(N.value),N.nav_date?`at the NAV of ${fmtDate(N.nav_date)}`:'at the statement date')}${cell('Gain',sgM(N.gain),pctOf(N.gain,N.contributed),cls(N.gain))}${cell('Return a year',N.xirr_pct!=null?escH(N.xirr_pct)+'%':'—','as the statement works it out (XIRR)')}</dl>
   ${N.schemes.length?`<div class="tscroll"><table class="mv" data-sort-key="nps"><thead><tr><th>Asset class</th><th class="r w">Units</th><th class="r w">NAV</th><th class="r">Worth</th><th class="r">Share</th></tr></thead><tbody>${
     N.schemes.map(x=>`<tr><td class="sym">${escH(NPS_CLASS[x.scheme]||x.scheme)}</td><td class="r w">${U(x.units)}</td><td class="r w">${PX(x.nav)}</td><td class="r">${Mfull(x.value)}</td><td class="r">${(x.value/(N.value||1)*100).toFixed(0)}%</td></tr>`).join('')}</tbody></table></div>`:''}`;}
 // FIXED DEPOSITS, from the bank's deposit advice (read by StatementLens). Worth today is the principal plus the interest
@@ -1789,7 +1789,7 @@ function renderNeverSold(data){
       <p style="margin:9px 0 0;font-size:13.5px;color:var(--tx2)">Valuing shares you never sold needs
       today's price, and prices here come from the holdings you loaded — none of the
       ${cf.missing.length} counter${cf.missing.length===1?'':'s'} bought in this tradebook
-      ${cf.missing.length?`(<span class="mono">${cf.missing.slice(0,12).join(', ')}${cf.missing.length>12?', …':''}</span>) `:''}is
+      ${cf.missing.length?`(<span class="mono">${cf.missing.slice(0,12).map(escH).join(', ')}${cf.missing.length>12?', …':''}</span>) `:''}is
       among them. Drop a <b>holdings JSON</b> and this tab computes. It will not guess: with no
       prices the comparison would just restate your banked P&amp;L with the sign flipped.</p></div>`;
     return; }
@@ -1813,11 +1813,11 @@ function renderNeverSold(data){
       from the buys in this tradebook only, at the same prices — so the difference is exactly
       Σ (price today − price you sold at) × quantity across your exits. It is <b>not</b> a portfolio
       total, and it excludes anything bought before this tradebook begins.</div>
-    ${cf.missing.length?`<div class="cf-missing">⚠ ${cf.covered} of ${cf.total} counters compared. No current price for: <b>${cf.missing.join(', ')}</b> — fully exited, so no live holding supplies a price. Excluded from <b>both</b> sides. (Illiquid/delisted, or fill CURPRICE.)</div>`:''}
+    ${cf.missing.length?`<div class="cf-missing">⚠ ${cf.covered} of ${cf.total} counters compared. No current price for: <b>${cf.missing.map(escH).join(', ')}</b> — fully exited, so no live holding supplies a price. Excluded from <b>both</b> sides. (Illiquid/delisted, or fill CURPRICE.)</div>`:''}
   </div>
   <h2>Phantom Holdings<small>every buy in this tradebook, never sold</small></h2>
   <div class="scroll"><table><thead><tr><th>Counter</th><th>Basket</th><th class="r">Qty</th><th class="r">Avg Buy</th><th class="r">Price Now</th><th class="r">Value</th><th class="r">Unreal P&L</th></tr></thead><tbody>
-    ${cf.rows.map(r=>`<tr><td class="sym">${escH(r.s)}</td><td class="dt">${escH(r.grp)}</td><td class="r">${r.q}</td><td class="r">${r.avg.toFixed(1)}</td><td class="r">${r.ltp.toFixed(1)}</td><td class="r b">${M(r.val)}</td><td class="r b ${cls(r.pnl)}">${M(r.pnl)}</td></tr>`).join('')}
+    ${cf.rows.map(r=>`<tr><td class="sym">${escH(r.s)}</td><td class="dt">${escH(r.grp)}</td><td class="r">${Q(r.q)}</td><td class="r">${r.avg.toFixed(1)}</td><td class="r">${r.ltp.toFixed(1)}</td><td class="r b">${M(r.val)}</td><td class="r b ${cls(r.pnl)}">${M(r.pnl)}</td></tr>`).join('')}
   </tbody></table></div>
   <div class="verdict"><div class="q">“Never selling these ${cf.covered} would have returned ${M(cf.phantomPnl)}; the path you took returned ${M(cf.actualPnl)} — ${gapPos?`the exits cost ${M(Math.abs(cf.gap))} in hindsight.`:`the exits saved ${M(Math.abs(cf.gap))}.`}”</div><div class="a">— Point-in-time counterfactual · today's prices · ${cf.covered} of ${cf.total} counters</div></div>`;
 }
@@ -1843,7 +1843,7 @@ function renderUpbar(){const el=document.getElementById('upbar');if(!el)return;
   // automation layer intercepting filechooser events — both of which look exactly like "the dialog
   // does not open" while every handler is correctly attached.
   const badge=`<span class="srcbadge ${uploaded?'file':liveOk?'live':'file'}">${
-        uploaded?dataSource:liveOk?(CONNECTED?'your Gmail':'live.json'):'no data loaded'}</span>`,
+        uploaded?escH(dataSource):liveOk?(CONNECTED?'your Gmail':'live.json'):'no data loaded'}</span>`,
     inp=`<input type="file" id="fin" aria-label="Upload a tradebook (XLSX or CSV) or a holdings file (JSON)"
       accept=".xlsx,.xls,.csv,.json,application/json" class="sr">`,
     st=`<div class="upst ${UPST?UPST.cls:''}" id="upst" role="status" aria-live="polite">${UPST?UPST.html:''}</div>`;
