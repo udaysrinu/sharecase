@@ -510,7 +510,7 @@ p.more{margin-top:10px;font-size:.875rem}
 .wrap>section+section{margin-top:72px;padding-top:40px;border-top:1.5px solid var(--tx)}
 .wrap>section,.wrap [id^="sec-"]{scroll-margin-top:16px}
 .part{margin-top:48px;padding-top:8px;border-top:1px solid var(--hair2)}
-#sec-holdings-us,#sec-holdings-top,#sec-holdings-mf,#sec-holdings-nps,#sec-holdings-fd{margin-top:40px}
+#sec-holdings-us,#sec-holdings-top,#sec-holdings-mf,#sec-holdings-nps,#sec-holdings-fd,#sec-holdings-ulip{margin-top:40px}
 .hl.nw small a{white-space:nowrap}   /* an account link never breaks across two lines */
 @media(min-width:621px){#pg-holdings table.mv button.stk,#pg-pnl table.mv button.stk,#pg-dividends table.mv button.stk{min-height:30px}}
 table.mv td.wrap{white-space:normal;line-height:1.35;min-width:16ch}
@@ -559,6 +559,7 @@ document.querySelectorAll('.ftnav a[data-p]').forEach(function(a){
 <a class="s2" href="#holdings/mf" data-sub="holdings/mf">Mutual funds</a>
 <a class="s2" href="#holdings/nps" data-sub="holdings/nps">NPS</a>
 <a class="s2" href="#holdings/fd" data-sub="holdings/fd">Fixed deposits</a>
+<a class="s2" href="#holdings/ulip" data-sub="holdings/ulip">ULIPs</a>
 <a class="s2" href="#holdings/us" data-sub="holdings/us">US stocks</a>
 <a href="#pnl" data-tab="pnl">P&amp;L</a>
 <a class="s2" href="#pnl/months" data-sub="pnl/months">Months</a>
@@ -912,11 +913,11 @@ const I={tr:'<svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="
 //  address, #page/part/arg, so back, forward and links work. A refresh redraws only the sections on screen; the
 //  others are redrawn when they are scrolled to.
 // ════════════════════════════════════════════════════════════════════════
-const PAGES=['home','holdings','pnl','dividends'], SUB={holdings:['basket','top','mf','nps','fd','us'],pnl:['months','stocks','trades','neversold','winrate']};
+const PAGES=['home','holdings','pnl','dividends'], SUB={holdings:['basket','top','mf','nps','fd','ulip','us'],pnl:['months','stocks','trades','neversold','winrate']};
 let PERF_RNG='All', PNL_FY='all', PNL_CH='monthly', PNL_M=null, DIV_FY=null, BKQ='', RTQ='', DIVQ='', IMPORT_OPEN=String(location.hash||'')==='#import', ROUTED=false, GOING=0;
 const STALE=new Set(PAGES);
 const PG={home:renderHome,holdings:renderHoldings,pnl:renderPnl,dividends:renderDividends};
-const hasUS=d=>!!(d&&d._us&&d._us.rows&&d._us.rows.length), hasMF=d=>!!(d&&d._mf&&d._mf.funds&&d._mf.funds.length), hasDivs=d=>!!(d&&d._divs&&d._divs.dividends&&d._divs.dividends.length), hasFD=d=>!!(d&&d._fd&&d._fd.deposits&&d._fd.deposits.length);
+const hasUS=d=>!!(d&&d._us&&d._us.rows&&d._us.rows.length), hasMF=d=>!!(d&&d._mf&&d._mf.funds&&d._mf.funds.length), hasDivs=d=>!!(d&&d._divs&&d._divs.dividends&&d._divs.dividends.length), hasFD=d=>!!(d&&d._fd&&d._fd.deposits&&d._fd.deposits.length), hasULIP=d=>!!(d&&d._ulip&&d._ulip.plans&&d._ulip.plans.length);
 const target=(p,t)=>document.getElementById(t?`sec-${p}-${t}`:'pg-'+p);
 const onScreen=el=>{const r=el.getBoundingClientRect(); return r.bottom>-100&&r.top<innerHeight+100;};
 function parseHash(h=location.hash){const [p,t,a]=String(h||'').replace(/^#/,'').split('/'), page=PAGES.includes(p)?p:'home';
@@ -930,6 +931,7 @@ function render(d){const first=!ROUTED; DATA=d; document.getElementById('upd').t
   document.querySelectorAll('[data-sub="holdings/mf"]').forEach(a=>{a.hidden=!hasMF(d);});
   document.querySelectorAll('[data-sub="holdings/nps"]').forEach(a=>{a.hidden=!d._nps;});
   document.querySelectorAll('[data-sub="holdings/fd"]').forEach(a=>{a.hidden=!hasFD(d);});
+  document.querySelectorAll('[data-sub="holdings/ulip"]').forEach(a=>{a.hidden=!hasULIP(d);});
   PAGES.forEach(p=>STALE.add(p)); flush(first);
   if(first){ROUTED=true; if(String(location.hash||'').length>1) route(parseHash(),true,true);}
   spy();}
@@ -983,7 +985,9 @@ function accounts(d){const dv=Object.values(d._baskets||{}).reduce((a,b)=>a+(b.d
     mf={n:F.length,worth:F.reduce((a,f)=>a+f.value,0),inv:C.reduce((a,f)=>a+f.invested,0),pnl:C.reduce((a,f)=>a+f.value-f.invested,0)};
   const N=d._nps, nps={n:N?1:0,worth:N?N.value:0,pnl:N?N.gain:0};
   const D=hasFD(d)?d._fd.deposits:[], fd={n:D.length,worth:D.reduce((a,x)=>a+x.value,0),pnl:D.reduce((a,x)=>a+x.value-x.principal,0)};   // a deposit's gain is the interest accrued so far
-  return {ind,us,mf,nps,fd,worth:ind.worth+us.worth+mf.worth+nps.worth+fd.worth,day:ind.day+us.day,total:ind.unreal+ind.booked+ind.divs+us.pnl+mf.pnl+nps.pnl+fd.pnl};}
+  const UL=hasULIP(d)?d._ulip.plans:[], UK=UL.filter(x=>x.invested!=null),   // a plan with no premium total: worth yes, profit no
+    ulip={n:UL.length,worth:UL.reduce((a,x)=>a+x.value,0),pnl:UK.reduce((a,x)=>a+x.value-x.invested,0)};
+  return {ind,us,mf,nps,fd,ulip,worth:ind.worth+us.worth+mf.worth+nps.worth+fd.worth+ulip.worth,day:ind.day+us.day,total:ind.unreal+ind.booked+ind.divs+us.pnl+mf.pnl+nps.pnl+fd.pnl+ulip.pnl};}
 // What is waiting on you: rebalances not placed, dividends unclaimed or not seen in the bank, then declined rebalances.
 function needsYou(d,BS){const out=[], V=d._divs||{}, to=b=>'#holdings/basket/'+encodeURIComponent(b.g);
   BS.forEach(b=>b.W.filter(w=>w.kind!=='declined').forEach(w=>out.push({t:`${b.g}. ${wTxt(w)}`,href:to(b)})));
@@ -1011,9 +1015,9 @@ function renderHome(d){const el=document.getElementById('pg-home'), H=d.holdings
   const needs=needsYou(d,BS), dl=dayLabel(), base=A.worth-A.day;
   el.innerHTML=`<h1 class="sr">Home</h1>
   <dl class="hl nw">
-    <div><dt>Worth</dt><dd class="nwv">${M(A.worth)}</dd><small>${H.length?`<a href="#holdings/basket">Indian stocks ${M(A.ind.worth)}</a>`:''}${A.mf.n?` · <a href="#holdings/mf">Mutual funds ${M(A.mf.worth)}</a>`:''}${A.nps.n?` · <a href="#holdings/nps">NPS ${M(A.nps.worth)}</a>`:''}${A.fd.n?` · <a href="#holdings/fd">Fixed deposits ${M(A.fd.worth)}</a>`:''}${A.us.n?` · <a href="#holdings/us">US stocks ${M(A.us.worth)}</a>`:''}</small></div>
+    <div><dt>Worth</dt><dd class="nwv">${M(A.worth)}</dd><small>${H.length?`<a href="#holdings/basket">Indian stocks ${M(A.ind.worth)}</a>`:''}${A.mf.n?` · <a href="#holdings/mf">Mutual funds ${M(A.mf.worth)}</a>`:''}${A.nps.n?` · <a href="#holdings/nps">NPS ${M(A.nps.worth)}</a>`:''}${A.fd.n?` · <a href="#holdings/fd">Fixed deposits ${M(A.fd.worth)}</a>`:''}${A.ulip.n?` · <a href="#holdings/ulip">ULIPs ${M(A.ulip.worth)}</a>`:''}${A.us.n?` · <a href="#holdings/us">US stocks ${M(A.us.worth)}</a>`:''}</small></div>
     <div><dt>${dl}</dt><dd class="${cls(A.day)}">${sgM(A.day)} <span class="pc">${base>0?pctOf(A.day,base):''}</span></dd><small>${A.us.n?`Indian stocks ${sgM(A.ind.day)} · US stocks ${sgM(A.us.day)} in their last session`:'across every holding'}</small></div>
-    <div><dt>Total P&amp;L</dt><dd class="${cls(A.total)}">${sgM(A.total)}</dd><small>Unrealised ${M(A.ind.unreal)} · Booked ${M(A.ind.booked)}${A.ind.divs?` · Dividends ${M(A.ind.divs)}`:''}${A.mf.n?` · Mutual funds ${M(A.mf.pnl)}`:''}${A.nps.n?` · NPS ${M(A.nps.pnl)}`:''}${A.fd.n?` · FD interest ${M(A.fd.pnl)}`:''}${A.us.n?` · US stocks ${M(A.us.pnl)}`:''}</small></div>
+    <div><dt>Total P&amp;L</dt><dd class="${cls(A.total)}">${sgM(A.total)}</dd><small>Unrealised ${M(A.ind.unreal)} · Booked ${M(A.ind.booked)}${A.ind.divs?` · Dividends ${M(A.ind.divs)}`:''}${A.mf.n?` · Mutual funds ${M(A.mf.pnl)}`:''}${A.nps.n?` · NPS ${M(A.nps.pnl)}`:''}${A.fd.n?` · FD interest ${M(A.fd.pnl)}`:''}${A.ulip.n?` · ULIPs ${M(A.ulip.pnl)}`:''}${A.us.n?` · US stocks ${M(A.us.pnl)}`:''}</small></div>
   </dl>
   <div class="hgrid"><div>
     ${BS.length?`<h2>Baskets</h2>
@@ -1056,7 +1060,7 @@ function renderHoldings(d){const el=document.getElementById('pg-holdings'), A=ac
     <h2>Concentration<small>by basket</small></h2><div class="panel">${concBar(d.groups)}<div class="note">Length shows each basket's share.${d.groups.length?` Largest: <b>${escH(d.groups[0].g)}</b> at ${(d.groups[0].val/(d.mkt||1)*100).toFixed(0)}%.`:''}</div></div>
     </details>
     <div id="sec-holdings-top">${topMovers(d)}${topHoldings(d)}</div>`;
-  el.innerHTML=head+body+(hasMF(d)?`<div id="sec-holdings-mf">${mutualFunds(d)}</div>`:'')+(d._nps?`<div id="sec-holdings-nps">${pension(d)}</div>`:'')+(hasFD(d)?`<div id="sec-holdings-fd">${deposits(d)}</div>`:'')+(hasUS(d)?`<div id="sec-holdings-us">${usStocks(d)}</div>`:'');
+  el.innerHTML=head+body+(hasMF(d)?`<div id="sec-holdings-mf">${mutualFunds(d)}</div>`:'')+(d._nps?`<div id="sec-holdings-nps">${pension(d)}</div>`:'')+(hasFD(d)?`<div id="sec-holdings-fd">${deposits(d)}</div>`:'')+(hasULIP(d)?`<div id="sec-holdings-ulip">${ulips(d)}</div>`:'')+(hasUS(d)?`<div id="sec-holdings-us">${usStocks(d)}</div>`:'');
   bindAllocTips(); if(BKQ) applyBkFilter();}
 // A connected Gmail: say where the share count is the depository's and not what the trades add up to, and what the
 // depository holds that the trades never bought. Shown, because a count that silently differs looks like a bug.
@@ -1529,6 +1533,17 @@ function deposits(d){const D=d._fd.deposits, pr=D.reduce((a,x)=>a+x.principal,0)
   <div class="tscroll"><table class="mv" data-sort-key="fd"><thead><tr><th>Deposit</th><th class="r w">Rate</th><th class="r w">Booked</th><th class="r">Matures</th><th class="r">Principal</th><th class="r">Worth today</th><th class="r w">At maturity</th></tr></thead><tbody>${
     D.map(x=>`<tr><td class="sym wrap">${escH(x.bank||'Deposit')}<div class="dim" style="font-weight:400">${PRIVATE?'•••':escH(x.label)}</div></td><td class="r w">${x.rate_pct!=null?(+x.rate_pct).toFixed(2)+'%':'—'}</td><td class="r w" data-sort="${escH(x.booked)}">${fmtDate(x.booked)}</td><td class="r" data-sort="${escH(x.matures)}">${fmtDate(x.matures)}${x.matured?' <span class="dim">matured</span>':''}</td><td class="r">${Mfull(x.principal)}</td><td class="r ${cls(x.value-x.principal)}">${Mfull(x.value)}</td><td class="r w">${Mfull(x.maturity_amount)}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td class="b">Total</td><td class="r w"></td><td class="r w"></td><td class="r"></td><td class="r b">${Mfull(pr)}</td><td class="r b ${cls(val-pr)}">${Mfull(val)}</td><td class="r w b">${Mfull(mat)}</td></tr></tfoot></table></div>`;}
+// ULIPs, unit-linked insurance plans, from the insurer's half-yearly unit statement (Netfolio's ulips.py). The value is
+// the statement's, as of its valuation date; premiums count up to that date, so profit compares like with like.
+function ulips(d){const P=d._ulip.plans, U=v=>PRIVATE?'•••':(+v).toLocaleString('en-IN',{maximumFractionDigits:3});
+  const K=P.filter(x=>x.invested!=null), inv=K.reduce((a,x)=>a+x.invested,0), kv=K.reduce((a,x)=>a+x.value,0), val=P.reduce((a,x)=>a+x.value,0);
+  return `<h2>ULIPs<small>unit-linked insurance plans, from each insurer's unit statement; valued as of that statement, not today; not in the stock totals above</small></h2>
+  <div class="tscroll"><table class="mv" data-sort-key="ulip"><thead><tr><th>Plan and fund</th><th class="r w">Units</th><th class="r w">Unit price</th><th class="r">Premiums paid</th><th class="r">Worth</th><th class="r">P&amp;L</th><th class="r">Return</th></tr></thead><tbody>${
+    P.map(x=>{const k=x.invested!=null, g=k?x.value-x.invested:0;
+      return `<tr><td class="sym wrap">${escH(x.plan||x.insurer)}<div class="dim" style="font-weight:400">${escH(x.insurer)} · policy ${PRIVATE?'•••':escH(x.policy)} · as of ${fmtDate(x.as_of)}${x.premium?` · ${Mfull(x.premium)} ${escH((x.frequency||'').toLowerCase())}`:''}</div></td><td class="r w"></td><td class="r w"></td><td class="r">${k?Mfull(x.invested):'—'}</td><td class="r">${Mfull(x.value)}</td><td class="r ${k?cls(g):''}">${k?Mfull(g):'—'}</td><td class="r ${k?cls(g):''}">${k?pctOf(g,x.invested):'—'}</td></tr>`
+        +x.funds.map(f=>`<tr><td class="wrap dim" style="padding-left:18px">${escH(f.name)}</td><td class="r w">${U(f.units)}</td><td class="r w">${PX(f.nav)}</td><td class="r"></td><td class="r">${Mfull(f.value)}</td><td class="r"></td><td class="r"></td></tr>`).join('');}).join('')}</tbody>
+    <tfoot><tr><td class="b">Total</td><td class="r w"></td><td class="r w"></td><td class="r b">${Mfull(inv)}</td><td class="r b">${Mfull(val)}</td><td class="r b ${cls(kv-inv)}">${Mfull(kv-inv)}</td><td class="r ${cls(kv-inv)}">${pctOf(kv-inv,inv)}</td></tr></tfoot></table></div>
+  <div class="note">A statement comes every half year, so a premium paid after its date is in neither figure. Charges the insurer took are already out of the units.</div>`;}
 // US STOCKS (INDmoney), from Netfolio's us_stocks.py: a separate dollar account, so it is shown beside the Kite
 // book and never added into its totals. Rupee cost is what the deposits paid per dollar, charges included.
 function usStocks(d){const U=d._us; if(!U||!U.rows||!U.rows.length) return '';
@@ -2021,6 +2036,7 @@ function load(force){ if(document.hidden&&!force) return;
     d._mf = raw._mf && typeof raw._mf === 'object' ? raw._mf : null;     // mutual fund folios (mutual_funds.py)
     d._nps = raw._nps && typeof raw._nps === 'object' ? raw._nps : null; // pension account (build_live._nps)
     d._fd = raw._fd && typeof raw._fd === 'object' ? raw._fd : null;     // fixed deposits (build_live._deposits)
+    d._ulip = raw._ulip && typeof raw._ulip === 'object' ? raw._ulip : null;   // unit-linked insurance plans (ulips.py)
     d._divs = raw._divs && typeof raw._divs === 'object' ? raw._divs : null;   // dividends, company notices, unclaimed (dividends.py)
     d._restated = raw._restated === true;               // trades already in today's shares (a connected Gmail): never adjust them for splits again
     d._cn = raw._cn && typeof raw._cn === 'object' ? raw._cn : null;           // where the depository's count differs from the trades (a connected Gmail)

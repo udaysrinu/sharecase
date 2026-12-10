@@ -22,6 +22,7 @@ Three levels at most: section, part, stock card. Sections follow each other down
   - Mutual funds `#holdings/mf` (only when there are fund folios)
   - NPS `#holdings/nps` (only when there is a pension account)
   - Fixed deposits `#holdings/fd` (only when there is a deposit)
+  - ULIPs `#holdings/ulip` (only when there is a unit-linked insurance plan)
   - US stocks `#holdings/us` (only when there is a US account)
 - P&L `#pnl`
   - Months `#pnl/months`; `#pnl/months/2026-03` selects a month
@@ -62,7 +63,7 @@ Items 1 to 4 fit above the fold at 1440 by 900. Home never holds a list longer t
 3. Analysis, folded away: allocation and concentration.
 4. Movers, best and worst: ten each way for the day, and ten each way by unrealised profit. There is no
    flat list of every stock; the baskets and these two tables cover it.
-5. Mutual funds, the pension account (NPS), fixed deposits, then US stocks: separate accounts, each with its own table.
+5. Mutual funds, the pension account (NPS), fixed deposits, ULIPs, then US stocks: separate accounts, each with its own table.
 
 ### P&L: what did I book?
 1. Booked all time, booked this financial year, win rate, profit factor.
