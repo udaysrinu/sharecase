@@ -14,7 +14,7 @@ money.
 
 **[Open it](https://sharecase-mu.vercel.app/)** · **[Connect Gmail](https://sharecase-mu.vercel.app/connect.html)** · **[Full guide](docs/GUIDE.md)** · **[How it works](docs/ARCHITECTURE.md)** · Not investment advice
 
-![The Dashboard's Home on a made-up portfolio: Worth with its split across Indian stocks, mutual funds, NPS, fixed deposits, ULIPs and US stocks, the last session's move, Total P&L, one row per basket, the three biggest rises and falls, two items under Needs you, and the start of the chart against market indices. The sidebar lists Home, Holdings, P&L and Dividends with their parts](docs/img/dashboard.png)
+![The Dashboard's Home on a made-up portfolio: Worth with its split across Indian stocks, mutual funds, NPS, fixed deposits, ULIPs and US stocks, net worth after a loan, the last session's move, Total P&L, one row per basket, the three biggest rises and falls, two items under Needs you, and the start of the chart against market indices. The sidebar lists Home, Holdings, P&L and Dividends with their parts](docs/img/dashboard.png)
 
 ## What it reads
 
@@ -78,7 +78,7 @@ the sign-in that needs no popup. `node test_connect.mjs` (NetFolio repo) walks t
 ![The Workbench (Beta) at step 5 on the sample basket: ₹4,00,000, 4 stocks, ₹3,98,055 deployed, ₹1,945 left. Below it a ledger of RELIANCE 40, TCS 27, HDFCBANK 58 and NTPC 228 shares with target weight, price, shares, cost, actual weight and signed drift, and a "get closer to the target weights" panel suggesting ₹4,44,000](docs/img/workbench.png)
 
 Every figure in these shots is invented. The Dashboard shots come from NetFolio's `demo.py`, a made-up
-portfolio at real market prices; its dividends, NPS account, fixed deposit and ULIP appear only with NetFolio's
+portfolio at real market prices; its dividends, NPS account, fixed deposit, ULIP and loan appear only with NetFolio's
 pipeline, not with Connect Gmail. The Workbench shot is the built-in sample.
 
 ## The pages

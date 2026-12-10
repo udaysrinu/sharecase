@@ -24,6 +24,7 @@ Three levels at most: section, part, stock card. Sections follow each other down
   - Fixed deposits `#holdings/fd` (only when there is a deposit)
   - ULIPs `#holdings/ulip` (only when there is a unit-linked insurance plan)
   - US stocks `#holdings/us` (only when there is a US account)
+  - Loans `#holdings/loan` (only when there is a loan)
 - P&L `#pnl`
   - Months `#pnl/months`; `#pnl/months/2026-03` selects a month
   - By stock `#pnl/stocks`
@@ -49,7 +50,8 @@ Three levels at most: section, part, stock card. Sections follow each other down
 ## What each section shows, in priority order
 
 ### Home: how am I doing, and does anything need me?
-1. Worth, the day's move, total P&L. First, because it is what is checked every day.
+1. Worth, the day's move, total P&L. First, because it is what is checked every day. With a loan, one more line under
+   Worth: net worth after what is owed. Worth itself stays what is owned, so the day's move and total P&L still describe it.
 2. Baskets: one row each, with the day's move and total. A click opens that basket.
 3. Movers: the three biggest rises and falls among the stocks held.
 4. Needs you: at most five items that are waiting on a decision.
@@ -64,6 +66,7 @@ Items 1 to 4 fit above the fold at 1440 by 900. Home never holds a list longer t
 4. Movers, best and worst: ten each way for the day, and ten each way by unrealised profit. There is no
    flat list of every stock; the baskets and these two tables cover it.
 5. Mutual funds, the pension account (NPS), fixed deposits, ULIPs, then US stocks: separate accounts, each with its own table.
+6. Loans, last: what is owed today. Owed, not owned, so it is in none of the totals above it.
 
 ### P&L: what did I book?
 1. Booked all time, booked this financial year, win rate, profit factor.

@@ -597,12 +597,12 @@ An invented example:
 One scrolling page in four sections. The sidebar is its table of contents: a click scrolls to that part,
 and the part on screen is the one marked.
 
-![The Dashboard's Home on a made-up portfolio: Worth with its split across Indian stocks, mutual funds, NPS, fixed deposits, ULIPs and US stocks, the last session's move, Total P&L, one row per basket, the three biggest rises and falls, two items under Needs you, and the start of the chart against market indices](img/dashboard.png)
+![The Dashboard's Home on a made-up portfolio: Worth with its split across Indian stocks, mutual funds, NPS, fixed deposits, ULIPs and US stocks, net worth after a loan, the last session's move, Total P&L, one row per basket, the three biggest rises and falls, two items under Needs you, and the start of the chart against market indices](img/dashboard.png)
 
 | Section | Answers |
 |---|---|
-| **Home** | Worth, the day's move and Total P&L; one row per basket; the three biggest rises and falls; what needs you; you against the market indices. "How am I doing, and does anything need me?" |
-| **Holdings** | By basket, each opening to its stocks; the day's ten biggest movers and the ten best and worst holdings; then mutual funds, the NPS account, fixed deposits, ULIPs and US stocks, each shown when there is data for it. "What do I own?" |
+| **Home** | Worth, the day's move and Total P&L, and net worth when there is a loan; one row per basket; the three biggest rises and falls; what needs you; you against the market indices. "How am I doing, and does anything need me?" |
+| **Holdings** | By basket, each opening to its stocks; the day's ten biggest movers and the ten best and worst holdings; then mutual funds, the NPS account, fixed deposits, ULIPs and US stocks, each shown when there is data for it, and last any loans: what is owed today, in no total. "What do I own?" |
 | **P&L** | Booked profit all time and this financial year, win rate and profit factor; one month's sales at a time; by stock; a searchable trade ledger; never sold; win rate. "What did I book?" |
 | **Dividends** | What each company paid, by financial year, what is unclaimed, and notices with no matching bank credit. Only with NetFolio's pipeline. "What was I paid?" |
 
